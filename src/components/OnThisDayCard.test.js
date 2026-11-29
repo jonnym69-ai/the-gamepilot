@@ -22,6 +22,7 @@ describe('OnThisDayCard', () => {
 
     render(<OnThisDayCard />);
     expect(screen.getByText('On this day in gaming')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /share/i })).toBeInTheDocument();
     expect(screen.getByText('1996')).toBeInTheDocument();
     expect(screen.getByText(/Nintendo 64 launched/)).toBeInTheDocument();
     expect(screen.getByText(/Cuphead launched/)).toBeInTheDocument();

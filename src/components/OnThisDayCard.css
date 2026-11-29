@@ -9,8 +9,19 @@
   display: flex;
   align-items: center;
   gap: 8px;
+  flex-wrap: wrap;
   margin-bottom: 10px;
   color: var(--home-accent);
+}
+.on-this-day .share-menu-trigger {
+  padding: 4px 10px;
+  border-radius: 8px;
+  font-size: 0.72rem;
+  gap: 5px;
+}
+.on-this-day .share-menu-trigger svg {
+  width: 13px;
+  height: 13px;
 }
 .on-this-day-label {
   font-size: 0.75rem;
