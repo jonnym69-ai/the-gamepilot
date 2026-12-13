@@ -52,6 +52,7 @@ export default function useLibraryScanner({ library, setLibrary, saveLibrary, sh
         allGames = [],
         mergedLibrary = [],
         scanReport = null,
+        newFarewells = [],
       } = await LibraryScanCoordinatorService.scanAndMergeLibrary({
         currentLibrary: library,
         assignMoodToGame,
@@ -105,7 +106,8 @@ export default function useLibraryScanner({ library, setLibrary, saveLibrary, sh
           `Found ${curatedMerged.length} games, but ${scanErrors} launcher scan${scanErrors === 1 ? '' : 's'} reported an error.`
         );
       } else {
-        toastSuccess(`Library scan complete: ${curatedMerged.length} games found.`);
+        const farewellNote = newFarewells.length > 0 ? ` · ${newFarewells.length} uninstalled moved to Farewells` : '';
+        toastSuccess(`Library scan complete: ${curatedMerged.length} games found.${farewellNote}`);
       }
     } catch (err) {
       console.error(' Error during scan:', err);

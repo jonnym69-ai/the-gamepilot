@@ -1,0 +1,184 @@
+.farewells {
+  margin-top: 28px;
+  padding: 18px 20px;
+  border: 1px solid var(--border, rgba(255, 255, 255, 0.08));
+  border-radius: 14px;
+  background: var(--bg-secondary, rgba(255, 255, 255, 0.03));
+}
+.farewells-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.farewells-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-primary, #fff);
+}
+.farewells-heading h2 {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+.farewells-count {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--accent-dim, rgba(255, 140, 60, 0.18));
+  color: var(--accent, #ff9a4d);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+.farewells-sub {
+  margin: 6px 0 14px;
+  font-size: 0.8rem;
+  color: var(--text-secondary, rgba(255, 255, 255, 0.6));
+}
+.farewells-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.farewell-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 8px 10px;
+  border-radius: 10px;
+}
+.farewell-row:hover {
+  background: rgba(255, 255, 255, 0.04);
+}
+.farewell-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+  overflow: hidden;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.06);
+}
+.farewell-icon img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.farewell-icon-fallback {
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: var(--text-secondary, rgba(255, 255, 255, 0.5));
+}
+.farewell-info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+  gap: 2px;
+}
+.farewell-name {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text-primary, #fff);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.farewell-meta {
+  font-size: 0.75rem;
+  color: var(--text-secondary, rgba(255, 255, 255, 0.55));
+}
+.farewell-note {
+  align-self: flex-start;
+  margin-top: 2px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary, rgba(255, 255, 255, 0.45));
+  font-size: 0.75rem;
+  font-style: italic;
+  cursor: pointer;
+  text-align: left;
+}
+.farewell-note:hover {
+  color: var(--text-primary, #fff);
+}
+.farewell-note.has-note {
+  color: var(--accent, #ff9a4d);
+  font-style: normal;
+}
+.farewell-note-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 4px;
+}
+.farewell-note-editor input {
+  width: 100%;
+  max-width: 340px;
+  padding: 6px 10px;
+  border: 1px solid var(--border, rgba(255, 255, 255, 0.15));
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text-primary, #fff);
+  font-size: 0.8rem;
+}
+.farewell-note-editor input:focus {
+  outline: none;
+  border-color: var(--accent, #ff9a4d);
+}
+.farewell-note-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.farewell-note-chip {
+  padding: 3px 10px;
+  border: 1px dashed var(--border, rgba(255, 255, 255, 0.15));
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-secondary, rgba(255, 255, 255, 0.65));
+  font-size: 0.72rem;
+  cursor: pointer;
+}
+.farewell-note-chip:hover {
+  color: var(--text-primary, #fff);
+  border-color: var(--accent, #ff9a4d);
+}
+.farewell-note-actions {
+  display: flex;
+  gap: 8px;
+}
+.farewell-note-actions button {
+  padding: 3px 12px;
+  border: 1px solid var(--border, rgba(255, 255, 255, 0.15));
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-secondary, rgba(255, 255, 255, 0.75));
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+.farewell-note-actions button:first-child {
+  border-color: var(--accent, #ff9a4d);
+  color: var(--accent, #ff9a4d);
+}
+.farewells-more {
+  margin-top: 10px;
+  padding: 6px 16px;
+  border: 1px dashed var(--border, rgba(255, 255, 255, 0.15));
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-secondary, rgba(255, 255, 255, 0.65));
+  font-size: 0.78rem;
+  cursor: pointer;
+  width: 100%;
+}
+.farewells-more:hover {
+  color: var(--text-primary, #fff);
+  border-color: var(--accent, #ff9a4d);
+}

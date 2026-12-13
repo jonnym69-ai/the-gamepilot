@@ -269,6 +269,14 @@ function registerIpcHandlers(ipcMain, deps) {
 
 module.exports = {
   registerIpcHandlers,
+  // Shared install-marker checks — also used by uninstallDetector.js.
+  installMarkers: {
+    isSteamInstalled,
+    buildEpicInstalledIndex,
+    isGogInstalled,
+    getSteamAppsDirs,
+    getEpicManifestDirs,
+  },
   __test: {
     isInstalledSteamManifest,
     isInstalledEpicManifest,

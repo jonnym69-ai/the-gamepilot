@@ -133,6 +133,7 @@ const electronAPI = {
   gogLaunch: (productId) => ipcRenderer.invoke('gog-launch', productId),
   gogStoreDetails: (productId) => ipcRenderer.invoke('gog-store-details', productId),
   installWatchSet: (entries) => ipcRenderer.invoke('install-watch-set', entries),
+  checkGamesInstallStatus: (games) => ipcRenderer.invoke('check-games-install-status', games),
   onGameInstalled: (callback) => {
     const listener = (_event, data) => callback?.(data);
     ipcRenderer.on('gamepilot:game-installed', listener);

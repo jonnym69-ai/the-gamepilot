@@ -78,6 +78,7 @@ describe('LibraryScanCoordinatorService', () => {
       allGames: [{ name: 'Steam Game', platform: 'Steam' }],
       mergedLibrary,
       scanReport,
+      newFarewells: [],
     });
   });
 });

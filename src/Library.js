@@ -34,6 +34,7 @@ import EmptyLibraryState from './components/EmptyLibraryState';
 import LazyImage from './components/LazyImage';
 import BackToTopButton from './components/BackToTopButton';
 import NotInstalledSection from './components/NotInstalledSection';
+import FarewellsSection from './components/FarewellsSection';
 import DuplicateManagerPanel from './components/DuplicateManagerPanel';
 import HLTBChip from './components/HLTBChip';
 import PatchNewsBadge from './components/PatchNewsBadge';
@@ -3282,6 +3283,8 @@ function Library({
           </div>
         </div>
       )}
+
+      <FarewellsSection />
 
       <NotInstalledSection library={library} />
 

@@ -19,6 +19,14 @@ const daysFromNow = (days) => {
   return d.toISOString();
 };
 
+// Steam-style "Month D, YYYY" release date N days out — a hardcoded date
+// silently becomes a past release (and nextRelease null) as the calendar moves.
+const steamDateString = (days) => {
+  const d = new Date();
+  d.setDate(d.getDate() + days);
+  return d.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+};
+
 const makeItem = (appid, name) => ({ key: name.toLowerCase(), name, steamAppID: appid });
 const makeItems = (entries) => entries.map(([appid, entry]) => ({ appid, item: makeItem(appid, entry.name) }));
 
@@ -153,7 +161,7 @@ describe('refresh', () => {
     window.electronAPI = {
       steamStoreDetails: jest.fn(async () => ({
         ok: true,
-        data: { release_date: { coming_soon: true, date: 'December 12, 2026' } },
+        data: { release_date: { coming_soon: true, date: steamDateString(30) } },
       })),
     };
     const summary = await ReleaseTrackerService.refresh();

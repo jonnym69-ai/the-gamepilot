@@ -502,3 +502,10 @@ The typecheck command is optional for JS-only changes.
 ## Session window totals
 
 - `SessionRepository` exports `getSessionMinutes`, `getSessionStartMs` and `getSessionTimestampMs`. Any weekly or windowed total must use them (`GamingVitalsService` and `SessionRepository` consumers do) so two surfaces cannot disagree. Tests that `jest.mock('../services/SessionRepository')` must spread `jest.requireActual(...)` to keep these named exports.
+
+## Uninstall detection and farewells
+
+- `electron/uninstallDetector.js` (`check-games-install-status` IPC) re-checks local install markers for library entries missing from a scan: Steam `appmanifest` StateFlags and Epic `.item` manifests (Windows-only, via `installWatcher.installMarkers`), plus `installDir` existence for everything else. Verdicts are `installed`/`uninstalled`/`unknown`; `uninstalled` requires every applicable check to fail, so launcher-offline scans cannot false-positive. Entries with no marker return `unknown` and stay in the library.
+- `src/services/FarewellService.js` (`farewellGamesV1`) stores tombstones with a full library-entry snapshot. `LibraryScanCoordinatorService.scanAndMergeLibrary` calls `prepareMerge` before merging (clears records for reinstalled games and feeds snapshots back so stats survive) and `detectUninstalled` after (tombstones confirmed-uninstalled games, returns `newFarewells` for the scan toast). Manual games (`source: 'manual'`) and empty scans are never auto-farewelled.
+- `FarewellsSection` on the Library page lists tombstones with platform, uninstall date, playtime receipt and an optional note (quick chips + 140-char inline editor). Store-verified farewells also surface in "Owned, not installed" via the existing `diffUninstalled` paths. `farewellGamesV1` is user data — it exports in backups (not in `EXPORT_EXCLUDED_KEYS`).
+- Regression checks: `npx jest src/services/FarewellService.test.js src/services/UninstallDetectorBridge.test.js src/components/FarewellsSection.test.js src/services/LibraryScanCoordinatorService.test.js --ci`.

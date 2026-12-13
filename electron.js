@@ -44,6 +44,7 @@ const discord = require('./electron/discord');
 const notifications = require('./electron/notifications');
 const misc = require('./electron/misc');
 const installWatcher = require('./electron/installWatcher');
+const uninstallDetector = require('./electron/uninstallDetector');
 const updater = require('./electron/updater');
 const { createTrustedIpc } = require('./electron/rendererSecurity');
 
@@ -89,6 +90,7 @@ discord.registerIpcHandlers(guardedIpc);
 misc.registerIpcHandlers(guardedIpc, sharedDeps);
 notifications.registerIpcHandlers(guardedIpc, sharedDeps);
 installWatcher.registerIpcHandlers(guardedIpc, sharedDeps);
+uninstallDetector.registerIpcHandlers(guardedIpc);
 updater.registerIpcHandlers(guardedIpc, sharedDeps);
 processMonitor.registerIpcHandlers(guardedIpc);
 passiveWatcher.registerIpcHandlers(guardedIpc, sharedDeps);
