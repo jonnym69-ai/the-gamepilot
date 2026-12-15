@@ -1,0 +1,132 @@
+.gaming-receipts {
+  margin-top: 14px;
+}
+
+.gaming-receipts-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 10px;
+}
+
+.gaming-receipts-head svg {
+  color: var(--accent-color, #ff8c1a);
+}
+
+.gaming-receipts-head h4 {
+  margin: 0;
+  font-size: 0.82rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-muted, #8b919f);
+}
+
+.gaming-receipts-nav {
+  margin-left: auto;
+  display: flex;
+  gap: 4px;
+}
+
+.gaming-receipts-arrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.1));
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-primary, #e8eaf0);
+  cursor: pointer;
+  transition:
+    background 0.15s ease,
+    opacity 0.15s ease;
+}
+
+.gaming-receipts-arrow:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.gaming-receipts-arrow:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.gaming-receipts-track {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  padding-bottom: 4px;
+}
+
+.gaming-receipts-track::-webkit-scrollbar {
+  display: none;
+}
+
+.gaming-receipt-card {
+  position: relative;
+  flex: 0 0 168px;
+  height: 210px;
+  border-radius: 12px;
+  overflow: hidden;
+  background-size: cover;
+  background-position: center;
+  scroll-snap-align: start;
+  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.08));
+}
+
+.gaming-receipt-shade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to top,
+    rgba(10, 12, 18, 0.92) 0%,
+    rgba(10, 12, 18, 0.55) 45%,
+    rgba(10, 12, 18, 0.15) 100%
+  );
+}
+
+.gaming-receipt-body {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.gaming-receipt-stat {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #fff;
+  line-height: 1.15;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.6);
+}
+
+.gaming-receipt-label {
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.gaming-receipt-meta {
+  font-size: 0.7rem;
+  color: rgba(255, 255, 255, 0.65);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 640px) {
+  .gaming-receipt-card {
+    flex-basis: 148px;
+    height: 190px;
+  }
+}

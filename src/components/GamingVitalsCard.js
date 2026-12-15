@@ -6,6 +6,7 @@ import GamingVitalsService from '../services/GamingVitalsService';
 import CurrentEraService from '../services/CurrentEraService';
 import WishlistService from '../services/WishlistService';
 import ReleaseTrackerService, { WISHLIST_RELEASES_EVENT } from '../services/ReleaseTrackerService';
+import GamingReceiptsRail from './GamingReceiptsRail';
 import { formatPlaytime } from '../utils/formatPlaytime';
 import './GamingVitalsCard.css';
 
@@ -148,6 +149,8 @@ export default function GamingVitalsCard() {
           )}
         </>
       )}
+
+      <GamingReceiptsRail />
 
       {(era || nextRelease || wishlistAlerts > 0) && (
         <div className="gaming-vitals-foot">
