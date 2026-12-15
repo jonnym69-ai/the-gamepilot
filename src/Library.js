@@ -7,6 +7,7 @@ import {
   Clock,
   Heart,
   Pin,
+  PanelLeft,
   Trash2,
   Sparkles,
   Dices,
@@ -283,6 +284,7 @@ function Library({
   const { success, error: toastError } = useToast();
   const scanLibraryHandler = onScanLibrary || onScan || scanLocalLibrary || NOOP;
   const [viewMode, setViewMode] = useState('grid');
+  const [showGameRail, setShowGameRail] = useState(() => Boolean(StorageService.get('libraryGameRail', true)));
   const [selectedGame, setSelectedGame] = useState(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [favorites, setFavorites] = useState(() => {
@@ -2296,6 +2298,21 @@ function Library({
               <button onClick={() => setViewMode('list')} className={`view-btn ${viewMode === 'list' ? 'active' : ''}`}>
                 <List size={20} />
               </button>
+              <button
+                onClick={() =>
+                  setShowGameRail((prev) => {
+                    const next = !prev;
+                    StorageService.set('libraryGameRail', next);
+                    return next;
+                  })
+                }
+                className={`view-btn ${showGameRail ? 'active' : ''}`}
+                title="Toggle quick game list"
+                aria-label="Toggle quick game list"
+                aria-pressed={showGameRail}
+              >
+                <PanelLeft size={20} />
+              </button>
             </div>
             <button
               onClick={() => navigate('/storage-manager')}
@@ -2668,276 +2685,323 @@ function Library({
             );
           })()}
 
-          <div
-            ref={libraryContainerRef}
-            className={`library-${viewMode}`}
-            style={
-              viewMode === 'grid'
-                ? {
-                    display: 'grid',
-                    gridTemplateColumns: `repeat(auto-fill, minmax(${libraryPresentationPreset.gridMinWidth}px, 1fr))`,
-                    gap: `${libraryPresentationPreset.gridGap}px`,
-                    padding: '20px',
-                  }
-                : {
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: `${libraryPresentationPreset.listGap}px`,
-                    padding: '20px',
-                  }
-            }
-          >
-            {(() => {
-              let lastGroupKey = null;
-              return groupedDisplayedGames.map((game, index) => {
-                const groupKey = groupBy ? getGroupKey(game) : null;
-                const groupHeader =
-                  groupKey && groupKey !== lastGroupKey ? (
-                    <h3 key={`group-${groupKey}`} className="library-group-header" aria-label={getGroupLabel(groupKey)}>
-                      {getGroupLabel(groupKey)}
-                      <span className="library-group-count" aria-hidden="true">
-                        {groupCounts?.[groupKey] ?? 0}
-                      </span>
-                    </h3>
-                  ) : null;
-                lastGroupKey = groupKey;
-                const favoriteKey = getFavoriteGameKey(game);
-                const isFavorite = favorites.includes(favoriteKey);
-                const resolvedMood = getResolvedMood(game);
-                const gameValue = getGameValue(game);
-                const isRecentlyAdded = GameCurationService.isRecentlyAdded(game?.name, RECENTLY_ADDED_WINDOW_DAYS);
-                const needsCoverArt = hasMissingCoverArt(game);
-
-                return (
-                  <React.Fragment key={game.appid || game.name}>
-                    {groupHeader}
-                    <div
-                      className={`${getGameCardClass(game, index)}${isRecentlyAdded ? ' is-recently-added' : ''}`}
-                      onClick={() => (bulkMode ? null : openGameModal(game))}
-                      style={
-                        viewMode === 'grid'
-                          ? {
-                              backgroundColor: 'var(--bg-card)',
-                              borderRadius: 'var(--library-presentation-card-radius)',
-                              padding: `${libraryPresentationPreset.cardPadding}px`,
-                              cursor: 'pointer',
-                              display: 'flex',
-                              flexDirection: 'column',
-                              boxShadow: 'var(--library-presentation-card-shadow)',
-                              border: '1px solid var(--library-presentation-card-border)',
-                            }
-                          : {
-                              display: 'flex',
-                              flexDirection: 'row',
-                              alignItems: 'center',
-                              padding: libraryPresentationPreset.listPadding,
-                              backgroundColor: 'var(--bg-card)',
-                              borderRadius: 'var(--library-presentation-card-radius)',
-                              border: '1px solid var(--border-primary)',
-                              cursor: 'pointer',
-                            }
-                      }
-                    >
-                      {/* Bulk Selection Overlay */}
-                      {bulkMode && (
-                        <div className="bulk-checkbox-container" style={{ marginRight: '10px' }}>
-                          <input
-                            type="checkbox"
-                            checked={selectedGames.has(game.appid || game.name)}
-                            onChange={(e) => {
-                              e.stopPropagation();
-                              const newSet = new Set(selectedGames);
-                              const id = game.appid || game.name;
-                              if (newSet.has(id)) newSet.delete(id);
-                              else newSet.add(id);
-                              setSelectedGames(newSet);
-                            }}
+          <div className="library-browse-split">
+            {showGameRail && viewMode === 'grid' && !bulkMode && filteredAndSortedGames.length > 0 && (
+              <nav className="library-game-rail" aria-label="Quick game list">
+                <div className="library-game-rail-items">
+                  {filteredAndSortedGames.map((game) => {
+                    const isRailActive =
+                      selectedGame &&
+                      String(selectedGame.appid || selectedGame.name) === String(game.appid || game.name);
+                    return (
+                      <button
+                        key={game.appid || game.name}
+                        type="button"
+                        className={`library-rail-item${isRailActive ? ' is-active' : ''}`}
+                        onClick={() => openGameModal(game)}
+                        title={game.name}
+                      >
+                        <span className="library-rail-thumb">
+                          <LazyImage
+                            src={resolveGameArtwork(game, { surface: 'portrait' })}
+                            alt=""
+                            gameName={game.name}
+                            platform={getDisplayPlatform(game)}
+                            genre={Array.isArray(game.genres) ? game.genres[0] : undefined}
+                            mood={getResolvedMood(game)}
+                            style={{ height: '100%', width: '100%', objectFit: 'cover' }}
                           />
-                        </div>
-                      )}
+                        </span>
+                        <span className="library-rail-text">
+                          <span className="library-rail-name">{game.name}</span>
+                          <span className="library-rail-meta">
+                            {getDisplayPlatform(game)}
+                            {Number(game.time_played) > 0 ? ` · ${formatTimePlayed(game.time_played)}` : ''}
+                          </span>
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </nav>
+            )}
+            <div
+              ref={libraryContainerRef}
+              className={`library-${viewMode}`}
+              style={
+                viewMode === 'grid'
+                  ? {
+                      display: 'grid',
+                      gridTemplateColumns: `repeat(auto-fill, minmax(${libraryPresentationPreset.gridMinWidth}px, 1fr))`,
+                      gap: `${libraryPresentationPreset.gridGap}px`,
+                      padding: '20px',
+                    }
+                  : {
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: `${libraryPresentationPreset.listGap}px`,
+                      padding: '20px',
+                    }
+              }
+            >
+              {(() => {
+                let lastGroupKey = null;
+                return groupedDisplayedGames.map((game, index) => {
+                  const groupKey = groupBy ? getGroupKey(game) : null;
+                  const groupHeader =
+                    groupKey && groupKey !== lastGroupKey ? (
+                      <h3
+                        key={`group-${groupKey}`}
+                        className="library-group-header"
+                        aria-label={getGroupLabel(groupKey)}
+                      >
+                        {getGroupLabel(groupKey)}
+                        <span className="library-group-count" aria-hidden="true">
+                          {groupCounts?.[groupKey] ?? 0}
+                        </span>
+                      </h3>
+                    ) : null;
+                  lastGroupKey = groupKey;
+                  const favoriteKey = getFavoriteGameKey(game);
+                  const isFavorite = favorites.includes(favoriteKey);
+                  const resolvedMood = getResolvedMood(game);
+                  const gameValue = getGameValue(game);
+                  const isRecentlyAdded = GameCurationService.isRecentlyAdded(game?.name, RECENTLY_ADDED_WINDOW_DAYS);
+                  const needsCoverArt = hasMissingCoverArt(game);
 
+                  return (
+                    <React.Fragment key={game.appid || game.name}>
+                      {groupHeader}
                       <div
-                        className="game-card-image-wrapper"
+                        className={`${getGameCardClass(game, index)}${isRecentlyAdded ? ' is-recently-added' : ''}`}
+                        onClick={() => (bulkMode ? null : openGameModal(game))}
                         style={
                           viewMode === 'grid'
                             ? {
-                                width: '100%',
-                                aspectRatio: '2 / 3',
-                                height: 'auto',
-                                marginBottom: '12px',
-                                borderRadius: '8px',
-                                overflow: 'hidden',
-                                flexShrink: 0,
-                                backgroundColor: '#1a1a1a',
-                                position: 'relative',
+                                backgroundColor: 'var(--bg-card)',
+                                borderRadius: 'var(--library-presentation-card-radius)',
+                                padding: `${libraryPresentationPreset.cardPadding}px`,
+                                cursor: 'pointer',
+                                display: 'flex',
+                                flexDirection: 'column',
+                                boxShadow: 'var(--library-presentation-card-shadow)',
+                                border: '1px solid var(--library-presentation-card-border)',
                               }
                             : {
-                                width: '120px',
-                                aspectRatio: '231 / 87',
-                                height: 'auto',
-                                marginRight: '15px',
-                                borderRadius: '6px',
-                                overflow: 'hidden',
-                                flexShrink: 0,
-                                backgroundColor: '#1a1a1a',
-                                position: 'relative',
+                                display: 'flex',
+                                flexDirection: 'row',
+                                alignItems: 'center',
+                                padding: libraryPresentationPreset.listPadding,
+                                backgroundColor: 'var(--bg-card)',
+                                borderRadius: 'var(--library-presentation-card-radius)',
+                                border: '1px solid var(--border-primary)',
+                                cursor: 'pointer',
                               }
                         }
                       >
-                        <LazyImage
-                          src={resolveGameArtwork(game, {
-                            surface: viewMode === 'grid' ? 'portrait' : 'recommendation_card',
-                          })}
-                          fallbackSrc={viewMode === 'grid' ? resolveGameArtwork(game, { surface: 'hero' }) : undefined}
-                          alt={game.name}
-                          gameName={game.name}
-                          platform={getDisplayPlatform(game)}
-                          genre={Array.isArray(game.genres) ? game.genres[0] : undefined}
-                          mood={getResolvedMood(game)}
-                          placeholder={getGameArtworkPlaceholder({
-                            game,
-                            surface: viewMode === 'grid' ? 'portrait' : 'recommendation_card',
-                          })}
-                          style={{ height: '100%', width: '100%', objectFit: 'cover' }}
-                        />
-                        {needsCoverArt && (
-                          <div
-                            className="game-card-cover-hint"
-                            title="No cover art found — click to add one via Cover Art Override"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              openGameModal(game);
-                            }}
-                          >
-                            <ImageOff size={14} /> Add Cover
+                        {/* Bulk Selection Overlay */}
+                        {bulkMode && (
+                          <div className="bulk-checkbox-container" style={{ marginRight: '10px' }}>
+                            <input
+                              type="checkbox"
+                              checked={selectedGames.has(game.appid || game.name)}
+                              onChange={(e) => {
+                                e.stopPropagation();
+                                const newSet = new Set(selectedGames);
+                                const id = game.appid || game.name;
+                                if (newSet.has(id)) newSet.delete(id);
+                                else newSet.add(id);
+                                setSelectedGames(newSet);
+                              }}
+                            />
                           </div>
                         )}
-                      </div>
-                      <div className="game-info" style={{ flexGrow: 1 }}>
-                        <div className="library-game-title-row">
-                          <h3 className="library-game-title">{game.name}</h3>
-                          <div className="library-game-title-actions">
-                            {isRecentlyAdded && <span className="library-new-badge">New</span>}
-                            <button
+
+                        <div
+                          className="game-card-image-wrapper"
+                          style={
+                            viewMode === 'grid'
+                              ? {
+                                  width: '100%',
+                                  aspectRatio: '2 / 3',
+                                  height: 'auto',
+                                  marginBottom: '12px',
+                                  borderRadius: '8px',
+                                  overflow: 'hidden',
+                                  flexShrink: 0,
+                                  backgroundColor: '#1a1a1a',
+                                  position: 'relative',
+                                }
+                              : {
+                                  width: '120px',
+                                  aspectRatio: '231 / 87',
+                                  height: 'auto',
+                                  marginRight: '15px',
+                                  borderRadius: '6px',
+                                  overflow: 'hidden',
+                                  flexShrink: 0,
+                                  backgroundColor: '#1a1a1a',
+                                  position: 'relative',
+                                }
+                          }
+                        >
+                          <LazyImage
+                            src={resolveGameArtwork(game, {
+                              surface: viewMode === 'grid' ? 'portrait' : 'recommendation_card',
+                            })}
+                            fallbackSrc={
+                              viewMode === 'grid' ? resolveGameArtwork(game, { surface: 'hero' }) : undefined
+                            }
+                            alt={game.name}
+                            gameName={game.name}
+                            platform={getDisplayPlatform(game)}
+                            genre={Array.isArray(game.genres) ? game.genres[0] : undefined}
+                            mood={getResolvedMood(game)}
+                            placeholder={getGameArtworkPlaceholder({
+                              game,
+                              surface: viewMode === 'grid' ? 'portrait' : 'recommendation_card',
+                            })}
+                            style={{ height: '100%', width: '100%', objectFit: 'cover' }}
+                          />
+                          {needsCoverArt && (
+                            <div
+                              className="game-card-cover-hint"
+                              title="No cover art found — click to add one via Cover Art Override"
                               onClick={(e) => {
                                 e.stopPropagation();
-                                handleTogglePin(game);
+                                openGameModal(game);
                               }}
-                              aria-label={
-                                pinnedIds.has(String(favoriteKey)) ? `Unpin ${game.name}` : `Pin ${game.name}`
-                              }
-                              className={`library-pin-button ${pinnedIds.has(String(favoriteKey)) ? 'is-pinned' : ''}`}
                             >
-                              <Pin size={16} />
-                            </button>
-                            <button
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                handleToggleFavorite(favoriteKey);
-                              }}
-                              aria-label={
-                                isFavorite ? `Remove ${game.name} from favorites` : `Add ${game.name} to favorites`
-                              }
-                              className={`library-favorite-button ${isFavorite ? 'is-favorite' : ''}`}
-                            >
-                              <Heart size={16} fill={isFavorite ? 'currentColor' : 'none'} />
-                            </button>
-                          </div>
+                              <ImageOff size={14} /> Add Cover
+                            </div>
+                          )}
                         </div>
-                        <p className="playtime library-game-playtime">
-                          <Clock size={12} /> {formatTimePlayed(game.time_played)}
-                          <HLTBChip game={game} autoFetch />
-                          <PatchNewsBadge game={game} />
-                          <DiskSizeChip game={game} />
-                        </p>
-                        {gameValue > 0 && (
-                          <p className="library-game-value">Value: {formatPrice(gameValue, currency)}</p>
-                        )}
-                        <div className="library-game-tags">
-                          <span className="library-game-tag platform">
-                            {getDisplayPlatform(game)}
-                            {Array.isArray(game.launchSources) && game.launchSources.length > 1 && (
-                              <span
-                                className="library-game-tag-multi-source"
-                                title={`Also available on ${game.launchSources
-                                  .map((source) => source.platform)
-                                  .filter((platform) => platform && platform !== getDisplayPlatform(game))
-                                  .join(', ')}`}
+                        <div className="game-info" style={{ flexGrow: 1 }}>
+                          <div className="library-game-title-row">
+                            <h3 className="library-game-title">{game.name}</h3>
+                            <div className="library-game-title-actions">
+                              {isRecentlyAdded && <span className="library-new-badge">New</span>}
+                              <button
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleTogglePin(game);
+                                }}
+                                aria-label={
+                                  pinnedIds.has(String(favoriteKey)) ? `Unpin ${game.name}` : `Pin ${game.name}`
+                                }
+                                className={`library-pin-button ${pinnedIds.has(String(favoriteKey)) ? 'is-pinned' : ''}`}
                               >
-                                +{game.launchSources.length - 1}
+                                <Pin size={16} />
+                              </button>
+                              <button
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleToggleFavorite(favoriteKey);
+                                }}
+                                aria-label={
+                                  isFavorite ? `Remove ${game.name} from favorites` : `Add ${game.name} to favorites`
+                                }
+                                className={`library-favorite-button ${isFavorite ? 'is-favorite' : ''}`}
+                              >
+                                <Heart size={16} fill={isFavorite ? 'currentColor' : 'none'} />
+                              </button>
+                            </div>
+                          </div>
+                          <p className="playtime library-game-playtime">
+                            <Clock size={12} /> {formatTimePlayed(game.time_played)}
+                            <HLTBChip game={game} autoFetch />
+                            <PatchNewsBadge game={game} />
+                            <DiskSizeChip game={game} />
+                          </p>
+                          {gameValue > 0 && (
+                            <p className="library-game-value">Value: {formatPrice(gameValue, currency)}</p>
+                          )}
+                          <div className="library-game-tags">
+                            <span className="library-game-tag platform">
+                              {getDisplayPlatform(game)}
+                              {Array.isArray(game.launchSources) && game.launchSources.length > 1 && (
+                                <span
+                                  className="library-game-tag-multi-source"
+                                  title={`Also available on ${game.launchSources
+                                    .map((source) => source.platform)
+                                    .filter((platform) => platform && platform !== getDisplayPlatform(game))
+                                    .join(', ')}`}
+                                >
+                                  +{game.launchSources.length - 1}
+                                </span>
+                              )}
+                            </span>
+                            {resolvedMood && <span className="library-game-tag mood">{resolvedMood}</span>}
+                            {Array.isArray(game.genres) && game.genres[0] && (
+                              <span className="library-game-tag genre">{game.genres[0]}</span>
+                            )}
+                            {game.raProgress && game.raProgress.total > 0 && (
+                              <span
+                                className="library-game-tag ra"
+                                title={
+                                  game.raProgress.completionHardcore
+                                    ? `RetroAchievements: ${game.raProgress.completionHardcore} hardcore`
+                                    : 'RetroAchievements progress'
+                                }
+                              >
+                                RA {game.raProgress.earned}/{game.raProgress.total}
                               </span>
                             )}
-                          </span>
-                          {resolvedMood && <span className="library-game-tag mood">{resolvedMood}</span>}
-                          {Array.isArray(game.genres) && game.genres[0] && (
-                            <span className="library-game-tag genre">{game.genres[0]}</span>
-                          )}
-                          {game.raProgress && game.raProgress.total > 0 && (
-                            <span
-                              className="library-game-tag ra"
-                              title={
-                                game.raProgress.completionHardcore
-                                  ? `RetroAchievements: ${game.raProgress.completionHardcore} hardcore`
-                                  : 'RetroAchievements progress'
+                            {game.replayIntent && game.replayIntent !== 'none' && (
+                              <span className={`library-game-tag replay-intent replay-intent-${game.replayIntent}`}>
+                                {game.replayIntent === 'active' && '▶ Playing'}
+                                {game.replayIntent === 'soon' && '⏳ Soon'}
+                                {game.replayIntent === 'finished' && '✓ Done'}
+                                {game.replayIntent === 'endless' && '∞ Endless'}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+
+                        <div className={`library-game-actions ${viewMode === 'list' ? 'list-mode' : 'grid-mode'}`}>
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onLaunchGame(game);
+                            }}
+                            className="library-launch-button"
+                            aria-label={`Launch ${game.name}`}
+                          >
+                            Launch
+                          </button>
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onToggleHidden(game.name);
+                              success(game.hidden ? 'Game unhidden' : 'Game hidden');
+                            }}
+                            className="library-action-button"
+                            title={game.hidden ? 'Unhide game' : 'Hide game'}
+                            aria-label={`${game.hidden ? 'Unhide' : 'Hide'} ${game.name}`}
+                          >
+                            {game.hidden ? <Eye size={14} /> : <EyeOff size={14} />}
+                          </button>
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              if (window.confirm(`Remove "${game.name}" from your library?`)) {
+                                onRemoveGames([game.appid || game.name]);
+                                success(`Removed "${game.name}" from library`);
                               }
-                            >
-                              RA {game.raProgress.earned}/{game.raProgress.total}
-                            </span>
-                          )}
-                          {game.replayIntent && game.replayIntent !== 'none' && (
-                            <span className={`library-game-tag replay-intent replay-intent-${game.replayIntent}`}>
-                              {game.replayIntent === 'active' && '▶ Playing'}
-                              {game.replayIntent === 'soon' && '⏳ Soon'}
-                              {game.replayIntent === 'finished' && '✓ Done'}
-                              {game.replayIntent === 'endless' && '∞ Endless'}
-                            </span>
-                          )}
+                            }}
+                            className="library-action-button danger"
+                            title="Remove game"
+                            aria-label={`Remove ${game.name} from library`}
+                          >
+                            <Trash2 size={14} />
+                          </button>
                         </div>
                       </div>
-
-                      <div className={`library-game-actions ${viewMode === 'list' ? 'list-mode' : 'grid-mode'}`}>
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            onLaunchGame(game);
-                          }}
-                          className="library-launch-button"
-                          aria-label={`Launch ${game.name}`}
-                        >
-                          Launch
-                        </button>
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            onToggleHidden(game.name);
-                            success(game.hidden ? 'Game unhidden' : 'Game hidden');
-                          }}
-                          className="library-action-button"
-                          title={game.hidden ? 'Unhide game' : 'Hide game'}
-                          aria-label={`${game.hidden ? 'Unhide' : 'Hide'} ${game.name}`}
-                        >
-                          {game.hidden ? <Eye size={14} /> : <EyeOff size={14} />}
-                        </button>
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            if (window.confirm(`Remove "${game.name}" from your library?`)) {
-                              onRemoveGames([game.appid || game.name]);
-                              success(`Removed "${game.name}" from library`);
-                            }
-                          }}
-                          className="library-action-button danger"
-                          title="Remove game"
-                          aria-label={`Remove ${game.name} from library`}
-                        >
-                          <Trash2 size={14} />
-                        </button>
-                      </div>
-                    </div>
-                  </React.Fragment>
-                );
-              });
-            })()}
+                    </React.Fragment>
+                  );
+                });
+              })()}
+            </div>
           </div>
 
           {/* Load More */}

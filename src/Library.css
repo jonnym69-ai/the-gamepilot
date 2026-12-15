@@ -1595,3 +1595,84 @@ body.reduced-motion .empty-library-scan-spinner {
   opacity: 0.5;
   cursor: default;
 }
+
+/* Steam-style quick-jump rail: persistent game list beside the grid. */
+.library-browse-split {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+}
+.library-browse-split > .library-grid,
+.library-browse-split > .library-list {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.library-game-rail {
+  flex: 0 0 230px;
+  position: sticky;
+  top: 12px;
+  max-height: calc(100vh - 140px);
+  overflow-y: auto;
+  padding: 8px;
+  border: 1px solid var(--border, rgba(255, 255, 255, 0.08));
+  border-radius: 14px;
+  background: var(--bg-secondary, rgba(255, 255, 255, 0.03));
+}
+.library-game-rail-items {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.library-rail-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 6px 8px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.library-rail-item:hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+.library-rail-item.is-active {
+  background: var(--accent-dim, rgba(255, 140, 60, 0.15));
+}
+.library-rail-thumb {
+  width: 34px;
+  height: 51px;
+  flex-shrink: 0;
+  overflow: hidden;
+  border-radius: 6px;
+  background: #1a1a1a;
+}
+.library-rail-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.library-rail-name {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-primary, #fff);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.library-rail-meta {
+  font-size: 0.68rem;
+  color: var(--text-secondary, rgba(255, 255, 255, 0.55));
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (max-width: 900px) {
+  .library-game-rail {
+    display: none;
+  }
+}

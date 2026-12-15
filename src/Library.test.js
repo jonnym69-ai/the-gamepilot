@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import '@testing-library/jest-dom';
 
 jest.mock(
@@ -146,9 +146,10 @@ describe('Library Component', () => {
   test('renders library with games', async () => {
     await renderLibrary();
 
-    expect(screen.getByText('The Witcher 3: Wild Hunt')).toBeInTheDocument();
-    expect(screen.getByText('Stardew Valley')).toBeInTheDocument();
-    expect(screen.getByText('Counter-Strike 2')).toBeInTheDocument();
+    // Names render in the quick-jump rail, shelves and grid — assert presence, not uniqueness.
+    expect(screen.getAllByText('The Witcher 3: Wild Hunt').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Stardew Valley').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Counter-Strike 2').length).toBeGreaterThan(0);
   });
 
   test('filters games by search query', async () => {
@@ -169,11 +170,23 @@ describe('Library Component', () => {
   test('opens game modal when clicking on game card', async () => {
     await renderLibrary();
 
-    const gameTitle = screen.getByText('The Witcher 3: Wild Hunt');
+    // The rail renders before the grid — the last copy is the grid card.
+    const gameTitle = screen.getAllByText('The Witcher 3: Wild Hunt').at(-1);
     fireEvent.click(gameTitle);
 
     expect(screen.getByTestId('game-modal')).toBeInTheDocument();
     expect(screen.getAllByText('The Witcher 3: Wild Hunt').length).toBeGreaterThan(0);
+  });
+
+  test('quick game rail lists games and toggles off', async () => {
+    await renderLibrary();
+
+    const rail = screen.getByRole('navigation', { name: 'Quick game list' });
+    expect(rail).toBeInTheDocument();
+    expect(within(rail).getAllByRole('button').length).toBeGreaterThan(0);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Toggle quick game list' }));
+    expect(screen.queryByRole('navigation', { name: 'Quick game list' })).not.toBeInTheDocument();
   });
 
   test('toggles between grid and list view', async () => {
