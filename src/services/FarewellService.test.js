@@ -107,7 +107,37 @@ describe('FarewellService.detectUninstalled', () => {
     expect(result.added).toEqual([]);
   });
 
-  test('tombstones only games the main process confirms uninstalled', async () => {
+  test('an uninstalled verdict only records a suspect on first sight', async () => {
+    isElectronRuntime.mockReturnValue(true);
+    const checkGamesInstallStatus = jest.fn(async (descriptors) => ({
+      ok: true,
+      results: descriptors.map((_, index) => ({
+        index,
+        status: index === 0 ? 'uninstalled' : 'installed',
+      })),
+    }));
+    getElectronAPI.mockReturnValue({ checkGamesInstallStatus });
+
+    const library = [
+      steamGame(), // uninstalled → suspect only
+      steamGame({ name: 'Stardew Valley', appid: '413150' }), // installed → stays
+      { name: 'Celeste', platform: 'Steam', appid: '504230' }, // scanned → stays
+      { name: 'Manual Game', platform: 'Manual', source: 'manual', installDir: 'D:\\Games' }, // skipped
+    ];
+
+    const result = await FarewellService.detectUninstalled(library, scanned);
+
+    expect(result.library).toBe(library);
+    expect(result.added).toEqual([]);
+    expect(FarewellService.list()).toHaveLength(0);
+    // Only non-scanned, non-manual entries are sent for verification.
+    expect(checkGamesInstallStatus).toHaveBeenCalledWith([
+      expect.objectContaining({ platform: 'Steam', appid: '1145360' }),
+      expect.objectContaining({ platform: 'Steam', appid: '413150' }),
+    ]);
+  });
+
+  test('confirms the farewell on a second uninstalled verdict past the window', async () => {
     isElectronRuntime.mockReturnValue(true);
     const checkGamesInstallStatus = jest.fn(async (descriptors) => ({
       ok: true,
@@ -125,17 +155,56 @@ describe('FarewellService.detectUninstalled', () => {
       { name: 'Manual Game', platform: 'Manual', source: 'manual', installDir: 'D:\\Games' }, // skipped
     ];
 
-    const result = await FarewellService.detectUninstalled(library, scanned);
+    await FarewellService.detectUninstalled(library, scanned);
 
-    expect(result.library.map((game) => game.name)).toEqual(['Stardew Valley', 'Celeste', 'Manual Game']);
-    expect(result.added).toHaveLength(1);
-    expect(result.added[0].name).toBe('Hades II');
-    expect(FarewellService.list().map((record) => record.name)).toEqual(['Hades II']);
-    // Only non-scanned, non-manual entries are sent for verification.
-    expect(checkGamesInstallStatus).toHaveBeenCalledWith([
-      expect.objectContaining({ platform: 'Steam', appid: '1145360' }),
-      expect.objectContaining({ platform: 'Steam', appid: '413150' }),
-    ]);
+    const realNow = Date.now;
+    jest.spyOn(Date, 'now').mockReturnValue(realNow() + 31 * 60 * 1000);
+    try {
+      const result = await FarewellService.detectUninstalled(library, scanned);
+
+      expect(result.library.map((game) => game.name)).toEqual(['Stardew Valley', 'Celeste', 'Manual Game']);
+      expect(result.added).toHaveLength(1);
+      expect(result.added[0].name).toBe('Hades II');
+      expect(result.added[0].detectedBy).toBe('scan');
+      expect(FarewellService.list().map((record) => record.name)).toEqual(['Hades II']);
+    } finally {
+      Date.now.mockRestore();
+    }
+  });
+
+  test('an installed verdict clears a pending suspect', async () => {
+    isElectronRuntime.mockReturnValue(true);
+    let hadesStatus = 'uninstalled';
+    const checkGamesInstallStatus = jest.fn(async (descriptors) => ({
+      ok: true,
+      results: descriptors.map((_, index) => ({
+        index,
+        status: index === 0 ? hadesStatus : 'installed',
+      })),
+    }));
+    getElectronAPI.mockReturnValue({ checkGamesInstallStatus });
+
+    const library = [steamGame(), steamGame({ name: 'Stardew Valley', appid: '413150' })];
+    const realNow = Date.now;
+
+    await FarewellService.detectUninstalled(library, scanned); // suspect #1
+
+    const spy = jest.spyOn(Date, 'now').mockReturnValue(realNow() + 31 * 60 * 1000);
+    try {
+      hadesStatus = 'installed'; // drive came back / game reinstalled
+      const cleared = await FarewellService.detectUninstalled(library, scanned);
+      expect(cleared.added).toEqual([]);
+      expect(FarewellService.list()).toHaveLength(0);
+
+      // A later uninstalled verdict starts a fresh suspect window.
+      hadesStatus = 'uninstalled';
+      spy.mockReturnValue(realNow() + 62 * 60 * 1000);
+      const third = await FarewellService.detectUninstalled(library, scanned);
+      expect(third.added).toEqual([]);
+      expect(FarewellService.list()).toHaveLength(0);
+    } finally {
+      Date.now.mockRestore();
+    }
   });
 
   test('an empty scan never tombstones anything', async () => {
@@ -149,5 +218,66 @@ describe('FarewellService.detectUninstalled', () => {
     expect(result.library).toBe(library);
     expect(result.added).toEqual([]);
     expect(checkGamesInstallStatus).not.toHaveBeenCalled();
+  });
+});
+
+describe('FarewellService.checkLibraryInstallStatus', () => {
+  test('passes through outside Electron', async () => {
+    const result = await FarewellService.checkLibraryInstallStatus([steamGame()]);
+    expect(result).toEqual({ removed: [], added: [] });
+  });
+
+  test('checks every non-manual game; farewell needs two confirmations', async () => {
+    isElectronRuntime.mockReturnValue(true);
+    const checkGamesInstallStatus = jest.fn(async (descriptors) => ({
+      ok: true,
+      results: descriptors.map((_, index) => ({
+        index,
+        status: index === 0 ? 'uninstalled' : 'installed',
+      })),
+    }));
+    getElectronAPI.mockReturnValue({ checkGamesInstallStatus });
+
+    const library = [
+      steamGame(),
+      steamGame({ name: 'Stardew Valley', appid: '413150' }),
+      { name: 'Manual Game', platform: 'Manual', source: 'manual' },
+    ];
+
+    const first = await FarewellService.checkLibraryInstallStatus(library);
+    expect(first.removed).toEqual([]);
+    expect(first.added).toEqual([]);
+    // Manual games are never sent for verification.
+    expect(checkGamesInstallStatus).toHaveBeenCalledWith([
+      expect.objectContaining({ appid: '1145360' }),
+      expect.objectContaining({ appid: '413150' }),
+    ]);
+
+    const realNow = Date.now;
+    jest.spyOn(Date, 'now').mockReturnValue(realNow() + 31 * 60 * 1000);
+    try {
+      const second = await FarewellService.checkLibraryInstallStatus(library);
+      expect(second.removed).toEqual([library[0]]);
+      expect(second.added).toHaveLength(1);
+      expect(second.added[0].detectedBy).toBe('startup');
+      expect(FarewellService.list().map((record) => record.name)).toEqual(['Hades II']);
+    } finally {
+      Date.now.mockRestore();
+    }
+  });
+
+  test('returns empty on IPC failure or empty results', async () => {
+    isElectronRuntime.mockReturnValue(true);
+    getElectronAPI.mockReturnValue({
+      checkGamesInstallStatus: jest.fn(async () => ({ ok: false })),
+    });
+    const failed = await FarewellService.checkLibraryInstallStatus([steamGame()]);
+    expect(failed).toEqual({ removed: [], added: [] });
+
+    getElectronAPI.mockReturnValue({
+      checkGamesInstallStatus: jest.fn(async () => ({ ok: true, results: [] })),
+    });
+    const empty = await FarewellService.checkLibraryInstallStatus([steamGame()]);
+    expect(empty).toEqual({ removed: [], added: [] });
   });
 });

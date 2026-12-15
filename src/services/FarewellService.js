@@ -18,9 +18,15 @@ import { getCanonicalGameKey } from './LibraryDataService';
 import { getElectronAPI, isElectronRuntime } from './ElectronBridge';
 
 const STORAGE_KEY = 'farewellGamesV1';
+const SUSPECT_KEY = 'uninstallSuspectsV1';
 export const FAREWELLS_CHANGED_EVENT = 'gamepilot:farewells-changed';
 const MAX_NOTE_LENGTH = 140;
 const MAX_RECORDS = 500;
+const MAX_IPC_GAMES = 500;
+// A game must verdict 'uninstalled' on two checks at least this far apart
+// before it is farewelled — protects against transient misses like an
+// unplugged external drive hosting a Steam library.
+const SUSPECT_CONFIRM_MS = 30 * 60 * 1000;
 
 const notifyChanged = () => {
   if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
@@ -61,6 +67,23 @@ const toDescriptor = (game) => ({
   appName: game?.appName || '',
   installDir: game?.installDir || '',
 });
+
+const loadSuspects = () => {
+  try {
+    const stored = StorageService.get(SUSPECT_KEY, {});
+    return stored && typeof stored === 'object' ? stored : {};
+  } catch {
+    return {};
+  }
+};
+
+const saveSuspects = (map) => {
+  try {
+    StorageService.set(SUSPECT_KEY, map);
+  } catch {
+    // suspect tracking is best-effort — never block library flows
+  }
+};
 
 class FarewellService {
   static list() {
@@ -198,7 +221,6 @@ class FarewellService {
     }
 
     const descriptors = candidates.map(toDescriptor);
-    const descriptorIndexByGame = new Map(candidates.map((game, index) => [game, index]));
     let results = [];
     try {
       const response = await electronAPI.checkGamesInstallStatus(descriptors);
@@ -207,21 +229,110 @@ class FarewellService {
       return { library, added: [] };
     }
 
-    const farewellIndices = new Set(
-      results.filter((entry) => entry?.status === 'uninstalled').map((entry) => entry.index)
-    );
-    if (farewellIndices.size === 0) return { library, added: [] };
+    const statusByIndex = new Map(results.map((entry) => [entry?.index, entry?.status]));
+    const entries = candidates.map((game, index) => ({
+      game,
+      status: statusByIndex.get(index) || 'unknown',
+    }));
 
+    // Games verified present by this scan drop any stale suspicion.
+    const suspects = loadSuspects();
+    let suspectsChanged = false;
+    scannedGames.forEach((game) => {
+      const key = keyFor(game);
+      if (key && suspects[key]) {
+        delete suspects[key];
+        suspectsChanged = true;
+      }
+    });
+    if (suspectsChanged) saveSuspects(suspects);
+
+    const confirmed = this._applyVerdicts(entries);
+    if (confirmed.length === 0) return { library, added: [] };
+
+    const confirmedSet = new Set(confirmed);
     const added = [];
     const next = library.filter((game) => {
-      const descriptorIndex = descriptorIndexByGame.get(game);
-      if (descriptorIndex === undefined || !farewellIndices.has(descriptorIndex)) return true;
+      if (!confirmedSet.has(game)) return true;
       const record = this.add(game, { detectedBy: 'scan' });
       if (record) added.push(record);
       return false;
     });
 
     return { library: next, added };
+  }
+
+  /**
+   * Two-strike uninstall confirmation. An 'uninstalled' verdict becomes a
+   * suspect on first sight and only confirms — returning the game for
+   * farewell — when a prior suspect is at least SUSPECT_CONFIRM_MS old.
+   * 'installed' clears a suspect; 'unknown' leaves it untouched.
+   */
+  static _applyVerdicts(entries) {
+    const suspects = loadSuspects();
+    const now = Date.now();
+    const next = { ...suspects };
+    const confirmed = [];
+
+    (Array.isArray(entries) ? entries : []).forEach(({ game, status }) => {
+      const key = keyFor(game);
+      if (!key) return;
+      if (status === 'uninstalled') {
+        const prev = suspects[key];
+        if (prev && now - prev.firstSeen >= SUSPECT_CONFIRM_MS) {
+          confirmed.push(game);
+          delete next[key];
+        } else {
+          next[key] = { firstSeen: prev?.firstSeen || now, name: game?.name || key };
+        }
+      } else if (status === 'installed') {
+        delete next[key];
+      }
+    });
+
+    saveSuspects(next);
+    return confirmed;
+  }
+
+  /**
+   * Launch-time check: verifies every non-manual library game against local
+   * install markers — no scan required. Returns the game objects confirmed
+   * uninstalled so the caller can drop them from the library; farewell
+   * records are written here.
+   */
+  static async checkLibraryInstallStatus(library) {
+    const games = (Array.isArray(library) ? library : []).filter((game) => game && game.source !== 'manual');
+    if (!isElectronRuntime() || games.length === 0) return { removed: [], added: [] };
+
+    const electronAPI = getElectronAPI();
+    if (!electronAPI || typeof electronAPI.checkGamesInstallStatus !== 'function') {
+      return { removed: [], added: [] };
+    }
+
+    const checked = games.slice(0, MAX_IPC_GAMES);
+    let results = [];
+    try {
+      const response = await electronAPI.checkGamesInstallStatus(checked.map(toDescriptor));
+      results = response?.ok && Array.isArray(response.results) ? response.results : [];
+    } catch {
+      return { removed: [], added: [] };
+    }
+    if (results.length === 0) return { removed: [], added: [] };
+
+    const statusByIndex = new Map(results.map((entry) => [entry?.index, entry?.status]));
+    const entries = checked.map((game, index) => ({
+      game,
+      status: statusByIndex.get(index) || 'unknown',
+    }));
+    const confirmed = this._applyVerdicts(entries);
+    if (confirmed.length === 0) return { removed: [], added: [] };
+
+    const added = [];
+    confirmed.forEach((game) => {
+      const record = this.add(game, { detectedBy: 'startup' });
+      if (record) added.push(record);
+    });
+    return { removed: confirmed, added };
   }
 }
 

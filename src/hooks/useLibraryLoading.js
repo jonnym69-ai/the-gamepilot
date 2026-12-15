@@ -7,6 +7,7 @@ import { GameCurationService } from '../services/GameCurationService';
 import IgdbArtworkService from '../services/IgdbArtworkService';
 import WishlistService from '../services/WishlistService';
 import ManualGamesService from '../services/ManualGamesService';
+import FarewellService from '../services/FarewellService';
 
 /**
  * Manages initial library loading from localStorage and the saveLibrary
@@ -84,6 +85,21 @@ export default function useLibraryLoading({ setLibrary, setLastPlayedGame }) {
 
         if (JSON.stringify(mergedLibrary) !== JSON.stringify(workingLibrary)) {
           StorageService.set('library', workingLibrary);
+        }
+
+        // Launch-time uninstall check — games confirmed gone move to
+        // Farewells without needing a manual scan. Two-strike confirmed, so
+        // a transient miss (e.g. unplugged drive) cannot mass-farewell.
+        try {
+          const { removed = [] } = await FarewellService.checkLibraryInstallStatus(workingLibrary);
+          if (removed.length > 0) {
+            const removeSet = new Set(removed);
+            workingLibrary = workingLibrary.filter((game) => !removeSet.has(game));
+            setLibrary(workingLibrary);
+            StorageService.set('library', workingLibrary);
+          }
+        } catch (farewellErr) {
+          console.warn('Uninstall check skipped:', farewellErr?.message);
         }
 
         WishlistService.removeOwnedItems(workingLibrary);
