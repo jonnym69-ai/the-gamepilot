@@ -511,6 +511,12 @@ The typecheck command is optional for JS-only changes.
 - `FarewellsSection` on the Library page lists tombstones with platform, uninstall date, playtime receipt and an optional note (quick chips + 140-char inline editor). Store-verified farewells also surface in "Owned, not installed" via the existing `diffUninstalled` paths. `farewellGamesV1` is user data — it exports in backups (not in `EXPORT_EXCLUDED_KEYS`).
 - Regression checks: `npx jest src/services/FarewellService.test.js src/services/UninstallDetectorBridge.test.js src/components/FarewellsSection.test.js src/services/LibraryScanCoordinatorService.test.js --ci`.
 
+## Auto diary (period digests)
+
+- `src/services/DiaryDigestService.js` (`buildDigests`, pure) derives per-week (Monday-start) and per-month narrative entries from `SessionRepository` history: totals+variety sentence, dominant-game focus, then up to two highlight sentences (game debuts, 3h+ longest session, genre lean, 5+ play evenings). Entries are gated on ≥15 period minutes, capped at 4 sentences, and marked `isFirstEver`/`isPersonalBest` per kind. `getDigests()` wires history + `library` from StorageService.
+- `src/components/DiaryDigest.js` renders "The auto diary" on the Home activity section directly above `GamingDiaryFeed` — newest-first period entries ("This week · …", "December 2026 so far"). All local, no network.
+- Regression check: `npx jest src/services/DiaryDigestService.test.js --ci`.
+
 ## Library quick-jump rail
 
 - `src/Library.js` renders a persistent left rail (`.library-game-rail`, "Quick game list") beside the grid when `viewMode === 'grid'`, not in bulk mode, and games exist. It lists `filteredAndSortedGames` (the full filtered set, not the paginated `displayedGames`), rows open `GameModal`, and the open game's row gets `.is-active`. Toggle button lives in `.view-toggle` (PanelLeft icon); preference persists as `libraryGameRail` in StorageService, default on. Hidden under 900px via media query. Grid and list modes share `.library-browse-split` flex wrapper — the grid container keeps its inline display styles as a flex child.

@@ -14,6 +14,7 @@ import BacklogBusterList from './components/BacklogBusterList';
 import FinishableThisWeekend from './components/FinishableThisWeekend';
 import LibraryLeaderboard from './components/LibraryLeaderboard';
 import GamingDiaryFeed from './components/GamingDiaryFeed';
+import DiaryDigest from './components/DiaryDigest';
 import RecentCapturesStrip from './components/RecentCapturesStrip';
 import RecentlyUpdatedCard from './components/RecentlyUpdatedCard';
 import DiscoverHighlights from './components/DiscoverHighlights';
@@ -1434,6 +1435,7 @@ function Home({
             <RecentCapturesStrip library={library} />
             <RecentlyUpdatedCard library={library} />
             <RecentSessionsSummary />
+            <DiaryDigest />
             <GamingDiaryFeed games={library} />
             <WeeklyPlaySnapshot weeklyStats={weeklyHabitStats} streaks={streaks} />
           </div>
