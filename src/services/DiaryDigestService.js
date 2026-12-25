@@ -174,7 +174,7 @@ const writeDigest = ({ kind, label, stats, isFirstEver, isPersonalBest }) => {
     const shown = debutNames.slice(0, 2).join(' and ');
     const extra = debutNames.length - 2;
     highlights.push(
-      `${countWords(debutNames.length, 'new game')} joined the record — ${shown}${extra > 0 ? ` and ${countWords(extra, 'more')} besides` : ''}.`
+      `${countWords(debutNames.length, 'new game')} joined the record — ${shown}${extra > 0 ? ` and ${countWords(extra, 'more', 'more')} besides` : ''}.`
     );
   }
   if (longest && longest.minutes >= 180) {
@@ -356,6 +356,10 @@ export const buildDigests = (history, games = []) => {
         kind: digest.kind,
         label,
         isCurrent,
+        isFirstEver: digest.isFirstEver,
+        isPersonalBest: digest.isPersonalBest,
+        hasDebut: digest.debutNames.length > 0,
+        hasLongRun: Boolean(digest.longest),
         sentences: writeDigest({
           kind: digest.kind,
           label,
@@ -378,7 +382,12 @@ const DiaryDigestService = {
   getDigests() {
     const history = SessionRepository.getSessionHistory();
     const library = StorageService.get('library', []) || [];
-    return buildDigests(history, library);
+    // Highlights only: firsts, personal bests, debuts and marathon sessions.
+    // Ordinary weeks/months stay in buildDigests for tests/callers that want
+    // the full record, but the diary surface shouldn't narrate every period.
+    return buildDigests(history, library).filter(
+      (entry) => entry.isFirstEver || entry.isPersonalBest || entry.hasDebut || entry.hasLongRun
+    );
   },
   buildDigests,
 };

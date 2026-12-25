@@ -982,12 +982,13 @@ export const GamingStoryService = {
         PERIOD_NOUN: PERIOD_NOUN[period] || 'period',
         LEAD: leadingTemplate.lead,
         GAME: leadingGame.name,
-        HOURS: leadingGame.hours,
+        HOURS: leadingGame.hours > 0 ? leadingGame.hours : '<1',
       })
     );
 
-    // Secondary games — use voice.secondary template
-    const secondaryGames = topGames.slice(1, 3);
+    // Secondary games — use voice.secondary template. Drop entries that round
+    // to 0h so the narrative never reads "in SurrounDead (0h)".
+    const secondaryGames = topGames.slice(1, 3).filter((game) => game.hours > 0);
     if (secondaryGames.length > 0) {
       const secondaryLines = secondaryGames.map((game) => {
         const template = getTemplateForGenre(game.genre);

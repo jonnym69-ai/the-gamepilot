@@ -109,6 +109,21 @@ describe('CurrentEraService.getCurrentEra imported-playtime estimate', () => {
     expect(era.snapshot.rawSessionCount).toBe(0);
   });
 
+  test('strips a leading "The" from game titles in era names', () => {
+    importedLibrary([
+      {
+        name: 'The Witcher 3',
+        importedPlaytimeMinutes: 4800,
+        last_played: Date.now() - 2 * DAY_MS,
+        genres: ['RPG'],
+      },
+    ]);
+
+    const era = CurrentEraService.getCurrentEra();
+
+    expect(era.name).toBe('The Witcher 3 Era');
+  });
+
   test('does not write estimated eras into era history', () => {
     importedLibrary([
       { name: 'Project Zomboid', importedPlaytimeMinutes: 4800, last_played: Date.now(), genres: ['Survival'] },
@@ -185,7 +200,7 @@ describe('CurrentEraService.getCurrentEra imported-playtime estimate', () => {
 });
 
 describe('CurrentEraService era naming', () => {
-  test('names the era after the top game when the leading genre is a weak signal', () => {
+  test('a few mixed sessions are a current focus, not a named era', () => {
     const day = (n) => new Date(NOW - n * DAY_MS).toISOString();
     PlaytimeAutoLogger.getSessionHistory.mockReturnValue([
       { sessionId: 'a', gameName: 'Co-op Night', startTime: day(1), playtimeMinutes: 100 },
@@ -202,8 +217,29 @@ describe('CurrentEraService era naming', () => {
 
     const era = CurrentEraService.getCurrentEra();
 
-    // Multiplayer leads at ~27% of tagged minutes — not enough to claim a themed era.
-    expect(era.name).toBe('The Co-op Night Era');
+    // Four games across four days is rotation, not an era — name the focus instead.
+    expect(era.name).toBe('Current focus: Co-op Night');
+    expect(era.eraStatus).toBe('focus');
+    expect(era.dayCount).toBeNull();
+    expect(StorageService.get('currentEraHistory', [])).toEqual([]);
+  });
+
+  test('one long session is a deep run, not an era', () => {
+    PlaytimeAutoLogger.getSessionHistory.mockReturnValue([
+      {
+        sessionId: 'solo',
+        gameName: 'Project Zomboid',
+        startTime: new Date(NOW - DAY_MS).toISOString(),
+        playtimeMinutes: 300,
+      },
+    ]);
+    StorageService.set('library', [{ name: 'Project Zomboid', genres: ['Survival'] }]);
+
+    const era = CurrentEraService.getCurrentEra();
+
+    expect(era.name).toBe('Deep run: Project Zomboid');
+    expect(era.eraStatus).toBe('binge');
+    expect(era.dayCount).toBeNull();
   });
 });
 
@@ -259,14 +295,14 @@ describe('CurrentEraService era history hygiene', () => {
     expect(StorageService.get('currentEraPending', null)).not.toBeNull();
   });
 
-  test('a signature that holds for two days commits with its real start date', () => {
+  test('a signature that holds for a week commits with its real start date', () => {
     zomboidSessions();
     StorageService.set('currentEraPending', {
       signature: 'survival|Project Zomboid',
       name: 'The Project Zomboid Era',
       genre: 'survival',
       topGame: 'Project Zomboid',
-      since: NOW - 3 * DAY_MS,
+      since: NOW - 8 * DAY_MS,
     });
 
     const era = CurrentEraService.getCurrentEra();
@@ -274,9 +310,10 @@ describe('CurrentEraService era history hygiene', () => {
 
     expect(history).toHaveLength(1);
     expect(history[0].signature).toBe('survival|Project Zomboid');
-    expect(history[0].since).toBe(NOW - 3 * DAY_MS);
+    expect(history[0].since).toBe(NOW - 8 * DAY_MS);
     expect(StorageService.get('currentEraPending', null)).toBeNull();
-    expect(era.dayCount).toBeGreaterThanOrEqual(3);
+    expect(era.dayCount).toBeGreaterThanOrEqual(8);
+    expect(era.eraStatus).toBe('era');
   });
 
   test('cleans churn already sitting in stored history', () => {
@@ -343,5 +380,23 @@ describe('CurrentEraService era history hygiene', () => {
     expect(StorageService.get('currentEraPending', null)).toBeNull();
     expect(era.name).toBe('The Project Zomboid Era');
     expect(era.dayCount).toBeGreaterThanOrEqual(20);
+  });
+
+  test('repairs doubled-article era names left in stored history', () => {
+    zomboidSessions();
+    StorageService.set('currentEraHistory', [
+      {
+        signature: 'survival|Project Zomboid',
+        name: 'The The Project Zomboid Era',
+        genre: 'survival',
+        topGame: 'Project Zomboid',
+        since: NOW - 20 * DAY_MS,
+      },
+    ]);
+
+    const era = CurrentEraService.getCurrentEra();
+
+    expect(era.name).toBe('The Project Zomboid Era');
+    expect(StorageService.get('currentEraHistory', [])[0].name).toBe('The Project Zomboid Era');
   });
 });

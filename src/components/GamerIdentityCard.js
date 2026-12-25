@@ -269,6 +269,7 @@ const GamerIdentityCard = ({ library = [], className = '' }) => {
     }
 
     const persona = GamingPersonaService.getPersona(null, roastSeed);
+    const personaStatus = persona?.personaStatus || 'ready';
     const primary = persona?.primaryPersona || null;
     const dashboard = StatsAggregationService.getDashboardData(library);
     const allTime = dashboard?.periods?.all;
@@ -392,7 +393,8 @@ const GamerIdentityCard = ({ library = [], className = '' }) => {
     const tier = getPersonaTier(primary?.score);
 
     return {
-      label: primary?.label || 'Gamer in Progress',
+      label: personaStatus === 'forming' ? 'Your playstyle is still forming' : primary?.label || 'Gamer in Progress',
+      personaStatus,
       description: roastText,
       roastHeadline: headline,
       roastCharges: charges,
@@ -578,7 +580,15 @@ const GamerIdentityCard = ({ library = [], className = '' }) => {
           <Hourglass size={14} />
           <span className="gamer-era-name">{identity.era.name}</span>
           <span className="gamer-era-meta">
-            {identity.era.estimated ? 'Estimated era' : `Day ${identity.era.dayCount || 1}`}
+            {identity.era.estimated
+              ? 'Estimated era'
+              : identity.era.dayCount
+                ? `Day ${identity.era.dayCount}`
+                : identity.era.eraStatus === 'binge'
+                  ? 'Deep run'
+                  : identity.era.eraStatus === 'focus'
+                    ? 'Current focus'
+                    : 'Quiet season'}
             {identity.era.gameDominated && identity.era.dominantGameShare && identity.era.topGame
               ? ` · ${Math.round(identity.era.dominantGameShare * 100)}% ${identity.era.topGame}`
               : ''}
@@ -613,11 +623,13 @@ const GamerIdentityCard = ({ library = [], className = '' }) => {
           <div className="gamer-sheet-stats">
             {identity.sheetStats.map((stat) => (
               <div className="gamer-sheet-stat" key={stat.name} title={stat.hint}>
-                <span className="gamer-sheet-name">{stat.name}</span>
+                <div className="gamer-sheet-head">
+                  <span className="gamer-sheet-name">{stat.name}</span>
+                  <span className="gamer-sheet-value">{stat.value}</span>
+                </div>
                 <div className="gamer-sheet-track">
                   <div className="gamer-sheet-fill" style={{ width: `${Math.round(stat.fill * 100)}%` }} />
                 </div>
-                <span className="gamer-sheet-value">{stat.value}</span>
               </div>
             ))}
           </div>

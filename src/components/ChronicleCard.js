@@ -177,18 +177,6 @@ const ChronicleChapter = ({
       aria-label={chapter.title}
     >
       <div className={`chronicle-chapter-visual${visualSrc ? ' has-artwork' : ''}`}>
-        {visualSrc && <img src={visualSrc} alt="" className="chronicle-banner-backdrop" aria-hidden="true" />}
-        {visualSrc && (
-          <LazyImage
-            src={visualSrc}
-            alt={`${visualGameName ? displayGameTitle(visualGameName) : 'Game'} chapter artwork`}
-            placeholder={placeholder}
-            fallbackSrc={bundle.fallbackSrc}
-            gameName={visualGameName}
-            platform={game?.platform}
-            className="chronicle-banner-img"
-          />
-        )}
         {paged ? (
           <div className="chronicle-chapter-head is-static">{heading}</div>
         ) : (
@@ -204,11 +192,22 @@ const ChronicleChapter = ({
           </button>
         )}
         {visualSrc && (
-          <span className="chronicle-artwork-credit">
-            {captureSrc
-              ? `Your capture · ${displayGameTitle(captureMatch.gameName)}`
-              : displayGameTitle(visualGameName)}
-          </span>
+          <figure className="chronicle-chapter-art">
+            <LazyImage
+              src={visualSrc}
+              alt={`${visualGameName ? displayGameTitle(visualGameName) : 'Game'} chapter artwork`}
+              placeholder={placeholder}
+              fallbackSrc={bundle.fallbackSrc}
+              gameName={visualGameName}
+              platform={game?.platform}
+              className="chronicle-banner-img"
+            />
+            <figcaption className="chronicle-artwork-credit">
+              {captureSrc
+                ? `Your capture · ${displayGameTitle(captureMatch.gameName)}`
+                : displayGameTitle(visualGameName)}
+            </figcaption>
+          </figure>
         )}
       </div>
 

@@ -259,7 +259,8 @@ body {
 /* Dynamic cover-art background mode */
 
 body.dynamic-cover-bg {
-  background: linear-gradient(rgba(10, 10, 14, 0.72), rgba(10, 10, 14, 0.72)), var(--dynamic-cover-image, none);
+  background: radial-gradient(ellipse at center, transparent 30%, rgba(8, 8, 12, 0.6) 100%),
+    linear-gradient(rgba(10, 10, 14, 0.84), rgba(10, 10, 14, 0.84)), var(--dynamic-cover-image, none);
   background-attachment: fixed;
   background-repeat: no-repeat;
   background-size: cover;

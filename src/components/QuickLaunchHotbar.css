@@ -1,8 +1,8 @@
 .quick-launch-hotbar {
   position: fixed;
   bottom: 12px;
-  left: 50%;
-  transform: translateX(-50%);
+  right: 16px;
+  left: auto;
   z-index: 950;
   display: flex;
   align-items: center;
@@ -123,4 +123,11 @@ body.compact-mode .quick-launch-art {
 body.compact-mode .quick-launch-name {
   font-size: 12px;
   max-width: 120px;
+}
+@media (max-width: 900px) {
+  .quick-launch-hotbar {
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+  }
 }

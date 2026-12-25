@@ -2376,6 +2376,16 @@ export class GamingPersonaService {
     };
 
     const lifetimeGames = signals.lifetimeGames;
+    const trackedSessions = Number(signals.adaptiveSessionCount) || 0;
+    const evidenceMinutes = Math.max(Number(signals.recentTrackedMinutes) || 0, Number(signals.totalPlaytime) || 0);
+    const libraryBehaviorSignal =
+      (Number(signals.unplayedRatio) || 0) >= 0.4 ||
+      (Number(signals.completedCount) || 0) > 0 ||
+      (Number(signals.hardGameCount) || 0) >= 3 ||
+      (Number(signals.chillGameCount) || 0) >= 3 ||
+      (Number(signals.challengeRatio) || 0) >= 0.5;
+    const dataSufficient = trackedSessions >= 4 || evidenceMinutes >= 300 || libraryBehaviorSignal;
+    const personaStatus = dataSufficient ? 'ready' : 'forming';
     const windowLabel = windowDays !== null ? `Last ${windowDays} days` : isAllTime ? 'All-time' : 'Current rotation';
     const contextLine = signals.useRecencyPlaytime
       ? `${windowLabel}: ${formatHoursRounded(signals.recentTrackedMinutes)}h across ${signals.adaptiveSessionCount} session${signals.adaptiveSessionCount === 1 ? '' : 's'} · All-time: ${formatHoursRounded(signals.lifetimeLibraryPlaytime)}h across ${lifetimeGames} games`
@@ -2392,7 +2402,13 @@ export class GamingPersonaService {
       mode: signals.mode,
       blendFactor: signals.blendFactor,
       recentTrackedMinutes: signals.recentTrackedMinutes,
-      confidence,
+      confidence: dataSufficient ? confidence : 'low',
+      personaStatus,
+      dataSufficiency: {
+        trackedSessions,
+        evidenceMinutes: Math.round(evidenceMinutes),
+        sufficient: dataSufficient,
+      },
       contextLine,
       allArchetypes,
       founder: FounderService.getFounderProfile(),

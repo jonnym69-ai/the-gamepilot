@@ -164,6 +164,11 @@ const normalizeName = (value) => {
   return name || null;
 };
 
+// Era names persisted before the leading-"The" fix can still carry a doubled
+// article ("The The X Era") — normalize at read time so old archives narrate
+// cleanly without rewriting stored history.
+const sanitizeEraName = (name) => String(name || '').replace(/^The\s+The\b\s*/i, 'The ');
+
 const getGenres = (game) => {
   const raw = game?.genres || game?.genre || game?.genreNames || [];
   if (Array.isArray(raw)) return raw.map((g) => String(g).trim()).filter(Boolean);
@@ -364,7 +369,7 @@ const buildNarrativeEvents = (records, library, eraHistory) => {
 
   const collapsedEras = [];
   (Array.isArray(eraHistory) ? eraHistory : [])
-    .map((era) => ({ ...era, at: eventTime(era?.since) }))
+    .map((era) => ({ ...era, name: sanitizeEraName(era.name), at: eventTime(era?.since) }))
     .filter((era) => era.at && era.name)
     .sort((a, b) => a.at - b.at)
     .forEach((era) => {
@@ -667,6 +672,17 @@ const buildChapters = (facts, dated, now) => {
     const isCurrent = monthKeyOf(now) === month.month;
     month.gapBeforeDays = prev ? Math.max(0, Math.floor((month.firstStartMs - prev.lastEndMs) / DAY_MS)) : 0;
 
+    // Chapter one opens on the first recorded session. Reconstructed events
+    // (imported completions, era markers) dated before it would read as a
+    // backward jump, so they stay out of the opening chapter's narration.
+    const chapterMonth =
+      index === 0 && facts.firstSession?.startedAt
+        ? {
+            ...month,
+            events: (month.events || []).filter((event) => event.at >= facts.firstSession.startedAt),
+          }
+        : month;
+
     const paragraphs = [];
 
     if (index === 0) {
@@ -722,9 +738,10 @@ const buildChapters = (facts, dated, now) => {
     // later chapters carry it in paragraph one), then the notable games, the
     // longest sitting and the late nights, each gated on its fact.
     const details = [];
-    const eventParagraph = buildEventParagraph(month, dated);
+    const eventParagraph = buildEventParagraph(chapterMonth, dated);
     if (eventParagraph) details.push(eventParagraph);
-    if (index === 0) details.push(shapeSentence({ month, prev, index, eventful: (month.events || []).length > 0 }));
+    if (index === 0)
+      details.push(shapeSentence({ month, prev, index, eventful: (chapterMonth.events || []).length > 0 }));
     const othersSentence = buildOthersSentence(month);
     if (othersSentence) details.push(othersSentence);
     const longestSentence = buildLongestSentence(month, facts);
@@ -743,7 +760,7 @@ const buildChapters = (facts, dated, now) => {
       title: chapterTitle({ month, prev, index }),
       subtitle: chapterSubtitle(month),
       paragraphs,
-      journalEntries: (month.events || []).filter((event) => event.type === 'journal'),
+      journalEntries: (chapterMonth.events || []).filter((event) => event.type === 'journal'),
       dominantGame: month.dominantGame,
       month,
       isCurrent,

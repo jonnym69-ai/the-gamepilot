@@ -445,7 +445,7 @@ export class PlaytimeAutoLogger {
 
   static logSessionToHistory(gameName, playtimeMinutes, gameId = null, metadata = {}) {
     const entry = this.createHistoryEntry(gameName, playtimeMinutes, gameId, metadata);
-    const history = this.getSessionHistory();
+    const history = SessionRepository.getSessionHistory();
     if (history.some((existing) => existing?.sessionId === entry.sessionId)) {
       return false;
     }
@@ -454,17 +454,17 @@ export class PlaytimeAutoLogger {
   }
 
   /**
-   * Get session history
+   * Get session history. Returns the repository's deduped read-only view —
+   * callers must not mutate it. Use SessionRepository.getSessionHistory()
+   * when a writable copy is required.
    */
   static getSessionHistory() {
     try {
-      const history = SessionRepository.getSessionHistory();
-      if (!Array.isArray(history)) return [];
-      // Always present a deduped view so persona/stats never double-count
-      // legacy rows that snuck in before SQLite uniqueness.
-      return typeof SessionRepository.dedupeSessionHistory === 'function'
-        ? SessionRepository.dedupeSessionHistory(history)
-        : history;
+      const history =
+        typeof SessionRepository.getSessionHistoryReadOnly === 'function'
+          ? SessionRepository.getSessionHistoryReadOnly()
+          : SessionRepository.getSessionHistory();
+      return Array.isArray(history) ? history : [];
     } catch (e) {
       return [];
     }

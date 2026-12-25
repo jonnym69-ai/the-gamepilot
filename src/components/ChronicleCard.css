@@ -5,7 +5,7 @@
   --chronicle-ink: var(--text-primary, var(--text, #f1f5f9));
   --chronicle-muted: var(--text-secondary, #a8b0bd);
   --chronicle-faint: var(--text-tertiary, #7f8794);
-  --chronicle-accent: var(--accent, #3dd9ff);
+  --chronicle-accent: var(--accent-primary, var(--accent-color, #e8a04c));
 }
 @supports (color: color-mix(in srgb, black, white)) {
   .chronicle-card {
@@ -182,67 +182,55 @@
 }
 .chronicle-chapter-visual {
   position: relative;
-  height: 132px;
+  display: flex;
+  align-items: stretch;
+  gap: 18px;
+  min-height: 148px;
+  padding: 20px 22px;
   overflow: hidden;
   border: 1px solid var(--chronicle-line);
   border-radius: 8px;
-  background: radial-gradient(circle at 80% 20%, rgba(255, 255, 255, 0.06), transparent 45%),
-    linear-gradient(135deg, rgba(255, 255, 255, 0.035), rgba(0, 0, 0, 0.15));
+  background: radial-gradient(circle at 85% 12%, rgba(255, 255, 255, 0.07), transparent 42%),
+    linear-gradient(115deg, rgba(255, 255, 255, 0.045), rgba(0, 0, 0, 0.22) 55%, rgba(0, 0, 0, 0.38));
 }
-.chronicle-chapter.is-expanded .chronicle-chapter-visual {
-  height: 184px;
+.chronicle-chapter-art {
+  position: relative;
+  flex: 0 0 220px;
+  align-self: stretch;
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid var(--chronicle-line);
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.35);
 }
-.chronicle-banner-backdrop {
+.chronicle-chapter-art .lazy-image-container {
   position: absolute;
   inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.chronicle-chapter-art .lazy-image-container img,
+.chronicle-chapter-art .lazy-image {
+  display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: center;
-  filter: blur(18px) brightness(0.45);
-  transform: scale(1.08);
+  object-position: center 22%;
 }
-.chronicle-chapter-visual .lazy-image-container {
-  position: absolute;
-  z-index: 1;
-  inset: 0;
-  width: 100%;
+.chronicle-chapter-art .lazy-image-fallback {
   height: 100%;
-}
-.chronicle-chapter-visual .lazy-image-container img,
-.chronicle-chapter-visual .lazy-image {
-  width: 100%;
-  height: 100%;
-  padding: 8px 16px 38px;
-  object-fit: contain;
-  object-position: right center;
-  box-sizing: border-box;
-}
-.chronicle-chapter-visual .lazy-image-fallback {
-  height: 100%;
-}
-.chronicle-chapter-visual.has-artwork::after {
-  content: '';
-  position: absolute;
-  z-index: 1;
-  inset: 0;
-  background: linear-gradient(180deg, rgba(5, 6, 10, 0.08) 10%, rgba(5, 6, 10, 0.88) 100%);
-  pointer-events: none;
 }
 .chronicle-chapter-head {
-  position: absolute;
+  position: relative;
   z-index: 2;
-  right: 0;
-  bottom: 0;
-  left: 0;
   display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
+  flex: 1;
+  align-items: center;
   gap: 12px;
-  width: 100%;
-  padding: 28px 16px 14px;
+  min-width: 0;
+  padding: 0;
   border: 0;
-  background: linear-gradient(180deg, transparent, rgba(4, 5, 8, 0.68));
+  background: none;
   text-align: left;
   color: #f5f3ee;
   cursor: pointer;
@@ -276,16 +264,18 @@
 .chronicle-artwork-credit {
   position: absolute;
   z-index: 2;
-  top: 9px;
-  right: 11px;
-  max-width: 65%;
+  right: 8px;
+  bottom: 7px;
+  left: 8px;
   overflow: hidden;
+  padding: 2px 7px;
+  border-radius: 5px;
+  background: rgba(0, 0, 0, 0.55);
   font-size: 0.62rem;
   font-style: italic;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: rgba(255, 255, 255, 0.68);
-  text-shadow: 0 1px 4px #000;
+  color: rgba(255, 255, 255, 0.8);
 }
 
 .chronicle-chapter-pages {
@@ -511,7 +501,9 @@
 }
 
 .chronicle-book-page {
+  max-width: 920px;
   min-height: 200px;
+  margin: 0 auto;
 }
 @keyframes chronicle-page-in-next {
   from {
@@ -583,8 +575,6 @@
 
 .chronicle-chapter.is-paged .chronicle-chapter-head.is-static {
   cursor: default;
-  padding-left: 4px;
-  padding-right: 4px;
 }
 
 .chronicle-footer {
@@ -692,6 +682,17 @@
   }
   .chronicle-chapter-title {
     font-size: 1rem;
+  }
+  .chronicle-chapter-visual {
+    flex-direction: column;
+    gap: 14px;
+    padding: 16px;
+  }
+  .chronicle-chapter-art {
+    flex: 0 0 auto;
+    align-self: auto;
+    width: 100%;
+    height: 150px;
   }
   .chronicle-chapter-actions {
     flex-direction: column;

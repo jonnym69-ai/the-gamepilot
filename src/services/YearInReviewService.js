@@ -143,15 +143,22 @@ const buildMonthSignature = (monthSessions = []) => {
 const monthRangeLabel = (startMonth, endMonth) =>
   startMonth === endMonth ? MONTH_LABELS[startMonth] : `${MONTH_LABELS[startMonth]}–${MONTH_LABELS[endMonth]}`;
 
+// Game titles often already start with "The" — strip it before wrapping so
+// stretch names don't read "The The X Era".
+const gameEraName = (gameName) =>
+  `The ${String(gameName || '')
+    .replace(/^the\s+/i, '')
+    .trim()} Era`;
+
 const nameEraStretch = (signature, topGameShare) => {
   if (signature?.topGame && topGameShare >= 0.6) {
-    return { name: `The ${signature.topGame} Era`, gameDominated: true };
+    return { name: gameEraName(signature.topGame), gameDominated: true };
   }
   if (signature?.dominantGenre && signature.dominantGenre !== 'Unknown') {
     return { name: `The ${signature.dominantGenre} Era`, gameDominated: false };
   }
   if (signature?.topGame) {
-    return { name: `The ${signature.topGame} Era`, gameDominated: true };
+    return { name: gameEraName(signature.topGame), gameDominated: true };
   }
   return { name: 'The Mixed Era', gameDominated: false };
 };

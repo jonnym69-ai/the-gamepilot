@@ -38,6 +38,20 @@ describe('SessionRepository', () => {
     expect(first[0]).not.toBe(second[0]);
   });
 
+  test('getSessionHistoryReadOnly returns the shared deduped view', () => {
+    SessionRepository.cache.sessionHistory = [
+      { sessionId: 'h-1', gameName: 'Game A', playtimeMinutes: 10 },
+      { sessionId: 'h-1', gameName: 'Game A', playtimeMinutes: 10 },
+    ];
+
+    const first = SessionRepository.getSessionHistoryReadOnly();
+    const second = SessionRepository.getSessionHistoryReadOnly();
+
+    expect(first).toHaveLength(1);
+    expect(first).toBe(second);
+    expect(SessionRepository.getSessionHistory()).toHaveLength(1);
+  });
+
   test('saveActiveSessions updates cache and localStorage fallback', () => {
     const sessions = {
       'Game B': { startTime: '2024-02-01T00:00:00.000Z', sessionId: 'b-1' },

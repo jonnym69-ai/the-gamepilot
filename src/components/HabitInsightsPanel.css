@@ -1,13 +1,14 @@
 .habit-insights-panel {
   --persona-accent: var(--accent, #3dd9ff);
   --persona-accent-rgb: 61, 217, 255;
+  --chrome: var(--accent-color, #ff8c1a);
   background: var(--surface-elevated, rgba(255, 255, 255, 0.04));
-  border: 1px solid rgba(var(--persona-accent-rgb), 0.28);
-  border-top: 3px solid var(--persona-accent);
+  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.1));
+  border-top: 3px solid var(--chrome);
   border-radius: 16px;
   padding: 20px;
   margin-bottom: 16px;
-  box-shadow: 0 8px 28px rgba(var(--persona-accent-rgb), 0.07);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.22);
 }
 .habit-insights-panel.empty {
   display: flex;
@@ -37,8 +38,8 @@
   letter-spacing: 0.08em;
   padding: 4px 10px;
   border-radius: 999px;
-  background: rgba(var(--persona-accent-rgb), 0.12);
-  color: var(--persona-accent);
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--chrome);
 }
 .habit-persona-strip {
   display: flex;
@@ -47,8 +48,8 @@
   padding: 10px 14px;
   margin-bottom: 16px;
   border-radius: 12px;
-  background: rgba(var(--persona-accent-rgb), 0.08);
-  border: 1px solid rgba(var(--persona-accent-rgb), 0.3);
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.12));
 }
 .habit-persona-emblem {
   display: flex;
@@ -58,8 +59,8 @@
   height: 32px;
   border-radius: 9px;
   flex-shrink: 0;
-  background: rgba(var(--persona-accent-rgb), 0.14);
-  border: 1px solid rgba(var(--persona-accent-rgb), 0.45);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.16));
   color: var(--persona-accent);
 }
 .habit-persona-label {
@@ -150,9 +151,9 @@
   --tone-color: #fbbf24;
 }
 .habit-insight-card.tone-highlight {
-  --tone-accent: var(--persona-accent);
-  --tone-bg: rgba(var(--persona-accent-rgb), 0.12);
-  --tone-color: var(--persona-accent);
+  --tone-accent: var(--chrome);
+  --tone-bg: rgba(255, 255, 255, 0.07);
+  --tone-color: var(--chrome);
 }
 .habit-insight-card.tone-neutral {
   --tone-accent: rgba(var(--persona-accent-rgb), 0.3);
@@ -174,7 +175,7 @@
   color: var(--text-primary, #f1f5f9);
 }
 .habit-patterns-section h4 svg {
-  color: var(--persona-accent);
+  color: var(--chrome);
 }
 .habit-patterns-grid {
   display: grid;
@@ -198,8 +199,8 @@
   --tone-border: #fbbf24;
 }
 .habit-pattern-row.tone-highlight {
-  --tone-border: var(--persona-accent);
-  background: rgba(var(--persona-accent-rgb), 0.06);
+  --tone-border: var(--chrome);
+  background: rgba(255, 255, 255, 0.05);
 }
 .habit-pattern-row.tone-neutral {
   --tone-border: #64748b;
@@ -208,10 +209,12 @@
   display: flex;
   align-items: center;
   gap: 7px;
+  flex-shrink: 0;
   font-size: 0.85rem;
   font-weight: 500;
   color: var(--text-secondary, #cbd5e1);
   min-width: 0;
+  white-space: nowrap;
 }
 .pattern-label svg {
   color: var(--tone-border, #475569);
@@ -221,6 +224,7 @@
   font-size: 0.85rem;
   color: var(--text-primary, #f1f5f9);
   text-align: right;
+  min-width: 0;
 }
 .habit-summary-bar {
   display: flex;
@@ -261,7 +265,7 @@
   color: var(--text-primary, #f1f5f9);
 }
 .habit-viz-section h4 svg {
-  color: var(--persona-accent);
+  color: var(--chrome);
 }
 .habit-viz-grid {
   display: grid;
@@ -311,7 +315,7 @@
 .viz-heatmap-bar {
   width: 100%;
   border-radius: 3px 3px 0 0;
-  background: var(--persona-accent);
+  background: var(--chrome);
   transition: opacity 0.15s;
   min-height: 2px;
 }
@@ -340,9 +344,18 @@
 .viz-trend-bar {
   width: 100%;
   border-radius: 3px 3px 0 0;
-  background: linear-gradient(180deg, rgba(var(--persona-accent-rgb), 0.7), rgba(var(--persona-accent-rgb), 0.2));
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--chrome) 70%, transparent),
+    color-mix(in srgb, var(--chrome) 20%, transparent)
+  );
   transition: height 0.3s ease;
   min-height: 2px;
+}
+@supports not (background: color-mix(in srgb, red, blue)) {
+  .viz-trend-bar {
+    background: var(--chrome);
+  }
 }
 .viz-trend-axis {
   display: flex;
@@ -390,8 +403,13 @@
 .viz-genre-fill {
   height: 100%;
   border-radius: 4px;
-  background: linear-gradient(90deg, rgba(var(--persona-accent-rgb), 0.45), var(--persona-accent));
+  background: linear-gradient(90deg, color-mix(in srgb, var(--chrome) 45%, transparent), var(--chrome));
   transition: width 0.4s ease;
+}
+@supports not (background: color-mix(in srgb, red, blue)) {
+  .viz-genre-fill {
+    background: var(--chrome);
+  }
 }
 .viz-genre-value {
   width: 36px;
@@ -416,7 +434,7 @@
   border-radius: 10px;
   background: var(--surface, rgba(255, 255, 255, 0.03));
   border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.06));
-  border-left: 3px solid var(--persona-accent);
+  border-left: 3px solid var(--chrome);
 }
 .viz-taste-cluster-header {
   display: flex;
@@ -446,4 +464,14 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.viz-genre-solo {
+  font-size: 0.8rem;
+  color: var(--text-tertiary, #64748b);
+  font-style: italic;
+}
+@media (max-width: 560px) {
+  .pattern-label {
+    white-space: normal;
+  }
 }

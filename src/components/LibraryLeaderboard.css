@@ -131,6 +131,28 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.library-leaderboard-bar {
+  display: block;
+  height: 3px;
+  margin-top: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.07);
+  overflow: hidden;
+}
+.library-leaderboard-bar i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent-color, #ff8c1a);
+  opacity: 0.55;
+}
+@media (min-width: 1100px) {
+  .library-leaderboard-live .library-leaderboard-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 8px 12px;
+  }
+}
 .library-leaderboard-trophy {
   flex-shrink: 0;
   display: inline-flex;

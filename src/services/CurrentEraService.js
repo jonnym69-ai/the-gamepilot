@@ -14,11 +14,17 @@ const ERA_PENDING_KEY = 'currentEraPending';
 const ERA_HISTORY_LIMIT = 10;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-// An era is a stretch, not a daily reading: a new signature must hold for two
-// days before it earns a place in the archive, and stored entries that were
-// replaced within a day are treated as label churn and dropped on read.
-const ERA_COMMIT_MS = 2 * DAY_MS;
+// An era is a sustained stretch, not a daily reading: the signature must hold
+// for a week before it earns a place in the archive, and stored entries that
+// were replaced within a day are treated as label churn and dropped on read.
+const ERA_COMMIT_MS = 7 * DAY_MS;
 const ERA_FLICKER_MS = DAY_MS;
+// Real-session eras also need enough sustained evidence: several active days,
+// a handful of sessions, and a few hours inside the 30-day window. Anything
+// weaker is a focus or a deep run, not an era.
+const ERA_MIN_ACTIVE_DAYS = 5;
+const ERA_MIN_SESSIONS = 4;
+const ERA_MIN_TOTAL_MINUTES = 300;
 
 const eraSignature = (genre, topGame) => `${genre || 'none'}|${topGame || 'none'}`;
 
@@ -33,8 +39,11 @@ const sanitizeEraHistory = (entries) => {
 
   const normalized = entries.filter(Boolean).map((entry) => {
     const signature = eraSignature(entry.genre, entry.topGame);
-    if (signature !== entry.signature) changed = true;
-    return { ...entry, signature };
+    // Entries archived before the leading-"The" fix can carry "The The X Era" —
+    // normalize the stored label so every reader narrates it cleanly.
+    const name = entry.name ? String(entry.name).replace(/^The\s+The\b\s*/i, 'The ') : entry.name;
+    if (signature !== entry.signature || name !== entry.name) changed = true;
+    return { ...entry, signature, name };
   });
 
   const durable = normalized.filter((entry, i) => {
@@ -59,6 +68,14 @@ const sanitizeEraHistory = (entries) => {
   if (trimmed.length !== merged.length) changed = true;
   return changed ? trimmed : entries;
 };
+
+// Game titles often already start with "The" — strip it before wrapping so
+// era names don't read "The The Lord of the Rings Era".
+const stripLeadingThe = (value) =>
+  String(value || '')
+    .replace(/^the\s+/i, '')
+    .trim();
+const gameEraName = (gameName) => `The ${stripLeadingThe(gameName)} Era`;
 
 // The stable display name for a signature: committed/pending entries keep the
 // name they were recorded under instead of re-deriving it every call, so the
@@ -160,6 +177,7 @@ const buildSnapshot = (sessions, library, now, windowDays) => {
 
   const playtimeByGame = {};
   const genrePlaytime = {};
+  const activeDaySet = new Set();
   let totalMinutes = 0;
   let sessionCount = 0;
   const durations = [];
@@ -167,6 +185,8 @@ const buildSnapshot = (sessions, library, now, windowDays) => {
   windowSessions.forEach((session) => {
     const duration = getSessionDuration(session);
     if (duration <= 0) return;
+    const start = getSessionStart(session);
+    if (start !== null) activeDaySet.add(Math.floor(start / DAY_MS));
     const weight = weightFor(session);
     const weighted = duration * weight;
     totalMinutes += weighted;
@@ -212,6 +232,7 @@ const buildSnapshot = (sessions, library, now, windowDays) => {
     totalMinutes: Math.round(totalMinutes),
     sessionCount: Math.round(sessionCount * 10) / 10,
     rawSessionCount: windowSessions.length,
+    activeDays: activeDaySet.size,
     avgSessionLength,
     sessionBucket,
     topGames,
@@ -293,6 +314,7 @@ const buildImportedEstimate = (library, now, windowDays) => {
     totalMinutes: Math.round(totalMinutes),
     sessionCount: 0,
     rawSessionCount: 0,
+    activeDays: null,
     avgSessionLength: 0,
     sessionBucket: null,
     topGames,
@@ -313,7 +335,7 @@ const nameEra = (snapshot) => {
   // One game holding most of the window is its own era — "The Zomboid Era"
   // says more about the player than the genre it happened to be.
   if (snapshot.dominantGameShare >= 0.6 && snapshot.dominantGame?.minutes >= 600 && topGame) {
-    return { name: `The ${topGame} Era`, flavor: 'one game above all', gameDominated: true };
+    return { name: gameEraName(topGame), flavor: 'one game above all', gameDominated: true };
   }
   // A themed genre name only applies when the genre genuinely dominates the
   // window — on a weak or mixed signal the top game's own name is the more
@@ -321,8 +343,31 @@ const nameEra = (snapshot) => {
   const theme =
     snapshot.dominantGenreShare >= 0.35 ? ERA_THEMES.find((t) => t.match.some((m) => genre.includes(m))) : null;
   if (theme) return { name: theme.name, flavor: theme.flavor };
-  if (topGame) return { name: `The ${topGame} Era`, flavor: 'one game above all', gameDominated: true };
+  if (topGame && snapshot.dominantGameShare >= 0.35) {
+    return { name: gameEraName(topGame), flavor: 'one game above all', gameDominated: true };
+  }
   return { name: 'The Wandering Era', flavor: 'a bit of everything' };
+};
+
+const meetsEraThreshold = (snapshot) => {
+  if (!snapshot || snapshot.totalMinutes <= 0) return false;
+  if (snapshot.estimated) return true;
+  return (
+    (snapshot.activeDays || 0) >= ERA_MIN_ACTIVE_DAYS &&
+    (snapshot.rawSessionCount || 0) >= ERA_MIN_SESSIONS &&
+    snapshot.totalMinutes >= ERA_MIN_TOTAL_MINUTES
+  );
+};
+
+const focusRead = (snapshot) => {
+  const topGame = snapshot?.topGames?.[0]?.name || null;
+  const topMinutes = snapshot?.topGames?.[0]?.minutes || 0;
+  const share = snapshot?.dominantGameShare || 0;
+  if (!topGame) return { name: 'The Wandering Era', flavor: 'a bit of everything', status: 'focus' };
+  if (share >= 0.5 && topMinutes >= 180) {
+    return { name: `Deep run: ${topGame}`, flavor: 'one game is getting the hours', status: 'binge' };
+  }
+  return { name: `Current focus: ${topGame}`, flavor: 'what you are playing right now', status: 'focus' };
 };
 
 const detectDrift = (current, previous) => {
@@ -381,6 +426,7 @@ export class CurrentEraService {
     const effectiveCurrent = estimated || current;
 
     const theme = nameEra(effectiveCurrent);
+    const eraReady = meetsEraThreshold(effectiveCurrent);
     const drift = estimated
       ? {
           hasDrift: false,
@@ -409,9 +455,10 @@ export class CurrentEraService {
       pending = null;
     }
 
-    // A signature only reaches the archive after holding for ERA_COMMIT_MS.
-    // Anything shorter was a wobble in the window maths, not a real era.
-    if (!estimated && effectiveCurrent.totalMinutes > 0) {
+    // A signature only reaches the archive after holding for ERA_COMMIT_MS on
+    // top of enough sustained evidence. Anything weaker was a wobble in the
+    // window maths, not a real era.
+    if (!estimated && eraReady) {
       if (lastEntry?.signature === signature) {
         if (pending) {
           try {
@@ -466,19 +513,52 @@ export class CurrentEraService {
     }
 
     const stable = lastEntry?.signature === signature ? lastEntry : pending?.signature === signature ? pending : null;
-    const displayName = stable?.name || theme.name;
+    const committedCurrent = lastEntry?.signature === signature;
     const eraSince = stable?.since || now;
+
+    let displayName = theme.name;
+    let flavor = theme.flavor;
+    let gameDominated = theme.gameDominated === true;
+    let eraStatus = 'forming';
+    let dayCount = null;
+
+    if (estimated) {
+      displayName = stable?.name || theme.name;
+      flavor = eraFlavorFor(displayName, theme.flavor);
+      gameDominated = Boolean(
+        stable?.topGame ? displayName === gameEraName(stable.topGame) : theme.gameDominated === true
+      );
+      eraStatus = 'estimated';
+    } else if (effectiveCurrent.totalMinutes <= 0) {
+      displayName = 'The Quiet Season';
+      flavor = 'the games are waiting';
+      gameDominated = false;
+      eraStatus = 'quiet';
+    } else if (!eraReady) {
+      const read = focusRead(effectiveCurrent);
+      displayName = read.name;
+      flavor = read.flavor;
+      gameDominated = false;
+      eraStatus = read.status;
+    } else {
+      displayName = stable?.name || theme.name;
+      flavor = eraFlavorFor(displayName, theme.flavor);
+      gameDominated = Boolean(
+        stable?.topGame ? displayName === gameEraName(stable.topGame) : theme.gameDominated === true
+      );
+      eraStatus = committedCurrent ? 'era' : 'forming';
+      dayCount = Math.max(1, Math.floor((now - eraSince) / DAY_MS) + 1);
+    }
 
     return {
       name: displayName,
-      flavor: eraFlavorFor(displayName, theme.flavor),
-      gameDominated: Boolean(
-        stable?.topGame ? displayName === `The ${stable.topGame} Era` : theme.gameDominated === true
-      ),
+      flavor,
+      gameDominated,
       estimated: Boolean(estimated),
+      eraStatus,
       topGame: effectiveCurrent.topGames[0]?.name || null,
       dominantGameShare: effectiveCurrent.dominantGameShare,
-      dayCount: estimated ? null : Math.max(1, Math.floor((now - eraSince) / DAY_MS) + 1),
+      dayCount,
       snapshot: effectiveCurrent,
       previousSnapshot: previous,
       drift,

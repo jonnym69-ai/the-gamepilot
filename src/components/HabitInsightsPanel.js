@@ -26,6 +26,7 @@ import { ProfileService } from '../services/ProfileService';
 import { findLibraryGame } from '../services/PeriodChampionService';
 import { resolveGameArtworkBundle } from '../services/GameArtworkService';
 import { formatPlaytime } from '../utils/formatPlaytime';
+import { collapseDoubledArticle } from '../utils/gameTitle';
 import { getPersonaVisual, accentToRgb } from './personaVisuals';
 import ShareMenu from './ShareMenu';
 import { HabitsShareCard } from './HabitsShareCard';
@@ -53,6 +54,14 @@ const PatternRow = ({ icon: Icon, label, detail, tone = 'neutral' }) => (
     <span className="pattern-detail">{detail}</span>
   </div>
 );
+
+// Session/game names occasionally carry a stray trailing ")" with no opener —
+// drop it so pattern details don't read "Name) (6 sessions)".
+const tidyPatternName = (value) => {
+  let name = String(value || '').trim();
+  while (name.endsWith(')') && !name.includes('(')) name = name.slice(0, -1).trimEnd();
+  return name;
+};
 
 const HabitInsightsPanel = ({ library = [] }) => {
   const insights = useMemo(() => {
@@ -388,7 +397,9 @@ const HabitInsightsPanel = ({ library = [] }) => {
           <span className="habit-persona-emblem">
             <PersonaIcon size={18} />
           </span>
-          <span className="habit-persona-label">{primary?.label || persona?.personaIdentity?.label || 'Explorer'}</span>
+          <span className="habit-persona-label">
+            {collapseDoubledArticle(primary?.label || persona?.personaIdentity?.label || 'Explorer')}
+          </span>
           {personaMeta && <span className="habit-persona-meta">{personaMeta}</span>}
         </div>
       )}
@@ -496,7 +507,7 @@ const HabitInsightsPanel = ({ library = [] }) => {
             <PatternRow
               icon={Repeat}
               label="Most Returned To"
-              detail={`${habit.mostReturnedTo.name} (${habit.mostReturnedTo.sessions} sessions)`}
+              detail={`${tidyPatternName(habit.mostReturnedTo.name)} (${habit.mostReturnedTo.sessions} sessions)`}
               tone="highlight"
             />
           )}
@@ -504,7 +515,7 @@ const HabitInsightsPanel = ({ library = [] }) => {
             <PatternRow
               icon={Timer}
               label="Longest Session"
-              detail={`${habit.longestSession.gameName} — ${Math.round((habit.longestSession.playtimeMinutes / 60) * 10) / 10} hours`}
+              detail={`${tidyPatternName(habit.longestSession.gameName)} — ${Math.round((habit.longestSession.playtimeMinutes / 60) * 10) / 10} hours`}
               tone="highlight"
             />
           )}
@@ -522,19 +533,23 @@ const HabitInsightsPanel = ({ library = [] }) => {
               <div className="habit-viz-block">
                 <span className="habit-viz-block-title">Recent genre phases</span>
                 <div className="viz-genres">
-                  {genrePhaseSorted.map(([genre, minutes]) => {
-                    const total = genrePhaseSorted.reduce((sum, [, m]) => sum + m, 0) || 1;
-                    const pct = Math.round((minutes / total) * 100);
-                    return (
-                      <div key={genre} className="viz-genre-row">
-                        <span className="viz-genre-name">{genre}</span>
-                        <div className="viz-genre-track">
-                          <div className="viz-genre-fill" style={{ width: `${pct}%` }} />
+                  {genrePhaseSorted.length === 1 ? (
+                    <span className="viz-genre-solo">{genrePhaseSorted[0][0]} — all of your recent play</span>
+                  ) : (
+                    genrePhaseSorted.map(([genre, minutes]) => {
+                      const total = genrePhaseSorted.reduce((sum, [, m]) => sum + m, 0) || 1;
+                      const pct = Math.round((minutes / total) * 100);
+                      return (
+                        <div key={genre} className="viz-genre-row">
+                          <span className="viz-genre-name">{genre}</span>
+                          <div className="viz-genre-track">
+                            <div className="viz-genre-fill" style={{ width: `${pct}%` }} />
+                          </div>
+                          <span className="viz-genre-value">{pct}%</span>
                         </div>
-                        <span className="viz-genre-value">{pct}%</span>
-                      </div>
-                    );
-                  })}
+                      );
+                    })
+                  )}
                 </div>
               </div>
             )}

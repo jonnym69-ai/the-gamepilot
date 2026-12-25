@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Download, Play, RotateCcw, Shuffle, Sofa, Sparkles, Sprout } from 'lucide-react';
+import { Download, Play, RotateCcw, Shuffle, Sofa, Sparkles, Sprout, X } from 'lucide-react';
 import LazyImage from './LazyImage';
 import OwnedGameModal from './OwnedGameModal';
 import { RecommendationEngine } from '../services/RecommendationEngine';
@@ -503,12 +503,13 @@ export default function DiscoverQuickPicks({ library = [], onLaunchGame, activeS
                     type="button"
                     className="discover-pick-dismiss"
                     aria-label={`Not this one: ${game.name}`}
+                    title="Not this one"
                     ref={(button) => {
                       cardActions.current[index] = button;
                     }}
                     onClick={() => dismiss(game, index)}
                   >
-                    Not this one
+                    <X size={14} aria-hidden="true" />
                   </button>
                   <RecommendationPreferenceControl game={game} />
                 </div>

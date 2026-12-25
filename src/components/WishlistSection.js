@@ -370,6 +370,22 @@ export default function WishlistSection({ library = [], platformIcons, onLaunchG
     const release = releaseForItem(item);
     return release && !release.released;
   });
+  const releasingSoonKeys = new Set(releasingSoonItems.map((item) => item.key));
+
+  // The "What to buy next" shortlist headlines the top ranked picks; the grid
+  // below is the full tracker. Cap the shortlist and badge matching grid cards
+  // so the repetition reads as intentional, not duplicated.
+  const topPickNames = new Set(
+    (buySnapshot?.entries || [])
+      .slice(0, 6)
+      .map((entry) =>
+        String(entry?.game?.name || '')
+          .trim()
+          .toLowerCase()
+      )
+      .filter(Boolean)
+  );
+  const topPickCount = Math.min((buySnapshot?.entries || []).length, 6);
 
   const isOnSale = (item) =>
     Boolean(
@@ -381,7 +397,19 @@ export default function WishlistSection({ library = [], platformIcons, onLaunchG
   // Steam-parity sorting + the GG.deals-style "wishlist cost" readout. A plain
   // derivation (not useMemo) because the `!enabled` early return happens first.
   const displayItems = (() => {
-    const list = onSaleOnly ? items.filter(isOnSale) : items;
+    // Releasing-soon cards already render in their own strip above; drop them
+    // here, and collapse duplicate names (same game added via different
+    // sources) so the grid never shows the same title twice.
+    const seenNames = new Set();
+    const list = (onSaleOnly ? items.filter(isOnSale) : items).filter((item) => {
+      if (releasingSoonKeys.has(item.key)) return false;
+      const nameKey = String(item.name || '')
+        .trim()
+        .toLowerCase();
+      if (seenNames.has(nameKey)) return false;
+      seenNames.add(nameKey);
+      return true;
+    });
     const arr = [...list];
     const priceOf = (i) =>
       typeof i.currentPrice?.price === 'number' && Number.isFinite(i.currentPrice.price)
@@ -494,6 +522,11 @@ export default function WishlistSection({ library = [], platformIcons, onLaunchG
         <div className="wishlist-card-body">
           <div className="wishlist-card-title-row">
             <span className="wishlist-card-name">{item.name}</span>
+            {topPickNames.has(
+              String(item.name || '')
+                .trim()
+                .toLowerCase()
+            ) && <span className="wishlist-top-pick">Top pick</span>}
             {game?.platform && platformIcons?.[game.platform] && (
               <span className="wishlist-card-platform">{platformIcons[game.platform]}</span>
             )}
@@ -532,18 +565,6 @@ export default function WishlistSection({ library = [], platformIcons, onLaunchG
             <span className="wishlist-release-chip">{ReleaseTrackerService.formatCountdown(release)}</span>
           )}
           <div className="wishlist-card-actions">
-            <label className="wishlist-threshold-label">
-              Alert at:
-              <input
-                type="number"
-                min="0"
-                step="0.01"
-                className="wishlist-threshold-input"
-                value={item.threshold || ''}
-                onChange={(e) => handleThreshold(item.name, e.target.value)}
-                placeholder="No alert"
-              />
-            </label>
             {game && onLaunchGame && (
               <button className="wishlist-launch-btn" onClick={() => onLaunchGame(game)}>
                 Launch
@@ -566,6 +587,20 @@ export default function WishlistSection({ library = [], platformIcons, onLaunchG
             >
               {expanded ? 'Hide details' : deals.length > 1 ? `Details · ${deals.length} stores` : 'Details'}
             </button>
+          </div>
+          <div className="wishlist-card-tune">
+            <label className="wishlist-threshold-label">
+              Alert at:
+              <input
+                type="number"
+                min="0"
+                step="0.01"
+                className="wishlist-threshold-input"
+                value={item.threshold || ''}
+                onChange={(e) => handleThreshold(item.name, e.target.value)}
+                placeholder="No alert"
+              />
+            </label>
             <button className="wishlist-remove-btn" onClick={() => handleRemove(item.name)}>
               Remove
             </button>
@@ -779,7 +814,7 @@ export default function WishlistSection({ library = [], platformIcons, onLaunchG
             <p className="wishlist-suggestions-empty">{buySnapshot?.message || 'No suggestions yet.'}</p>
           ) : (
             <div className="wishlist-suggestions-list">
-              {buySnapshot.entries.map((entry) => {
+              {(buySnapshot.entries || []).slice(0, topPickCount).map((entry) => {
                 const g = entry.game || {};
                 const m = entry.meta || {};
                 const reason = m.primaryReason || (m.buyReasons || [])[0];
@@ -807,7 +842,7 @@ export default function WishlistSection({ library = [], platformIcons, onLaunchG
                     </div>
                     <div className="wishlist-suggestion-side">
                       {price && <span className="wishlist-suggestion-price">{formatPrice(price.price, currency)}</span>}
-                      <a href={steamUrl} target="_blank" rel="noopener noreferrer" className="wishlist-search-add">
+                      <a href={steamUrl} target="_blank" rel="noopener noreferrer" className="wishlist-suggestion-view">
                         View
                       </a>
                     </div>
@@ -815,6 +850,11 @@ export default function WishlistSection({ library = [], platformIcons, onLaunchG
                 );
               })}
             </div>
+          )}
+          {(buySnapshot?.entries || []).length > topPickCount && (
+            <p className="wishlist-suggestions-more">
+              +{(buySnapshot.entries || []).length - topPickCount} more ranked picks in your list below.
+            </p>
           )}
         </div>
       )}

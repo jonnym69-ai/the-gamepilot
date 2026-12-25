@@ -204,6 +204,8 @@ export default function HomeDailyOverview({
           </section>
           <div className="home-daily-spotlight">
             <DailySpotlightCard library={library} onLaunchGame={onLaunchGame} />
+            <FriendsPlayingCard library={library} onLaunchGame={onLaunchGame} />
+            <OnThisDayCard />
           </div>
           <section className="home-daily-story" aria-labelledby="home-story-heading">
             <div className="home-daily-section-heading">
@@ -223,8 +225,6 @@ export default function HomeDailyOverview({
             <Link to="/?view=activity" className="home-daily-text-link">
               View activity and recaps <ArrowRight size={15} aria-hidden="true" />
             </Link>
-            <FriendsPlayingCard library={library} onLaunchGame={onLaunchGame} />
-            <OnThisDayCard />
           </section>
         </>
       ) : (

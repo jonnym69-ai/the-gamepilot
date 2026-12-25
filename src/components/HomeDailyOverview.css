@@ -74,6 +74,9 @@
   color: var(--home-muted);
   text-decoration: none;
   font-size: 0.9rem;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease;
 }
 .home-view-navigation a[aria-current='page'] {
   background: var(--home-dot-ring);
@@ -113,12 +116,19 @@
 }
 .home-daily-play {
   grid-area: play;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.16);
 }
 .home-daily-spotlight {
   grid-area: spotlight;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
 .home-daily-story {
   grid-area: story;
+}
+.home-daily-story > * + * {
+  margin-top: 12px;
 }
 .home-daily-empty {
   grid-column: 1 / -1;

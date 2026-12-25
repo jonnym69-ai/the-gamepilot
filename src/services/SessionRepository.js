@@ -138,6 +138,8 @@ class SessionRepository {
 
   static initialized = false;
   static initializing = null;
+  static dedupedSessionHistory = null;
+  static dedupedSessionHistorySource = null;
 
   static get api() {
     return typeof window !== 'undefined' ? window.electronAPI : null;
@@ -254,8 +256,26 @@ class SessionRepository {
     return true;
   }
 
+  static getDedupedSessionHistory() {
+    const source = Array.isArray(this.cache.sessionHistory) ? this.cache.sessionHistory : [];
+    if (this.dedupedSessionHistory && this.dedupedSessionHistorySource === source) {
+      return this.dedupedSessionHistory;
+    }
+    this.dedupedSessionHistory = this.dedupeSessionHistory(source);
+    this.dedupedSessionHistorySource = source;
+    return this.dedupedSessionHistory;
+  }
+
   static getSessionHistory() {
-    return clone(Array.isArray(this.cache.sessionHistory) ? this.cache.sessionHistory : []);
+    return clone(this.getDedupedSessionHistory());
+  }
+
+  /**
+   * Read-only analytics view. Callers must not mutate the returned array or
+   * its entries — use getSessionHistory() when a writable copy is required.
+   */
+  static getSessionHistoryReadOnly() {
+    return this.getDedupedSessionHistory();
   }
 
   static dedupeSessionHistory(history = []) {

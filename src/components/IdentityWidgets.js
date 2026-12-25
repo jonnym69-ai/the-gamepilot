@@ -8,6 +8,7 @@ import SignatureTitleService from '../services/SignatureTitleService';
 import { resolveGameArtworkBundle } from '../services/GameArtworkService';
 import { isGameUnplayed } from '../services/RecommendationEngine';
 import { getBlendedPlaytimeMinutes } from '../services/gameClassification';
+import { collapseDoubledArticle } from '../utils/gameTitle';
 import SessionRepository from '../services/SessionRepository';
 import PeriodChampionService from '../services/PeriodChampionService';
 import { LocalShareService } from '../services/LocalShareService';
@@ -164,14 +165,14 @@ export function RecentSessionsSummary({ compact = false }) {
           )}
           {data.longestThisWeek && (
             <div className="recent-session-item">
-              <span className="recent-session-label">Longest this week</span>
+              <span className="recent-session-label">Longest session · last 7 days</span>
               <span className="recent-session-value">{data.longestThisWeek.name}</span>
               <span className="recent-session-meta">{data.longestThisWeek.duration}</span>
             </div>
           )}
           {data.gamesThisWeek.length > 0 && (
             <div className="recent-session-item">
-              <span className="recent-session-label">This week</span>
+              <span className="recent-session-label">Last 7 days</span>
               <span className="recent-session-value">
                 {data.weekSessionCount} session{data.weekSessionCount !== 1 ? 's' : ''} · {data.totalWeekTime || '0m'}
               </span>
@@ -243,6 +244,26 @@ export function CurrentEraCard({ library = [] }) {
   const topGames = (era.snapshot.topGames || []).slice(0, 3);
   const driftNotes = era.drift?.hasDrift ? era.drift.notes.slice(0, 2) : [];
   const sharePercent = era.gameDominated && era.dominantGameShare ? Math.round(era.dominantGameShare * 100) : null;
+  const eraStatusLabel = era.estimated
+    ? 'Estimated · imported play history'
+    : era.eraStatus === 'forming'
+      ? `Era forming · Day ${era.dayCount || 1} · last ${era.snapshot.windowDays} days`
+      : era.dayCount
+        ? `Day ${era.dayCount} · last ${era.snapshot.windowDays} days`
+        : era.eraStatus === 'binge'
+          ? 'Deep run · last 30 days'
+          : era.eraStatus === 'focus'
+            ? 'Current focus · last 30 days'
+            : 'Quiet season';
+  const eraShareLabel = era.dayCount
+    ? `Day ${era.dayCount}`
+    : era.eraStatus === 'binge'
+      ? 'Deep run'
+      : era.eraStatus === 'focus'
+        ? 'Current focus'
+        : era.estimated
+          ? 'Estimated'
+          : 'Quiet season';
 
   return (
     <div className="results-section">
@@ -250,18 +271,14 @@ export function CurrentEraCard({ library = [] }) {
         <div className="identity-title-row">
           <h3 className="result-title">Current Era</h3>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <span className="identity-confidence-badge is-growing">
-              {era.estimated
-                ? 'Estimated · imported play history'
-                : `Day ${era.dayCount || 1} · last ${era.snapshot.windowDays} days`}
-            </span>
+            <span className="identity-confidence-badge is-growing">{eraStatusLabel}</span>
             <ShareMenu
               triggerLabel="Share era"
               imageAvailable
               disabled={isCapturing}
               onCopyText={async () => {
                 const hours = era.snapshot?.totalMinutes ? ` (${(era.snapshot.totalMinutes / 60).toFixed(1)}h)` : '';
-                const text = `I'm living in ${era.name} — ${era.flavor}. Day ${era.dayCount || 1}${hours}.\nTracked locally by GamePilot`;
+                const text = `I'm living in ${era.name} — ${era.flavor}. ${eraShareLabel}${hours}.\nTracked locally by GamePilot`;
                 return LocalShareService.copyTextToClipboard(text);
               }}
               onCopyImage={async () => {
@@ -312,7 +329,7 @@ export function CurrentEraCard({ library = [] }) {
               }}
               onShareText={async (channel) => {
                 const hours = era.snapshot?.totalMinutes ? ` (${(era.snapshot.totalMinutes / 60).toFixed(1)}h)` : '';
-                const text = `I'm living in ${era.name} — ${era.flavor}. Day ${era.dayCount || 1}${hours}.\nTracked locally by GamePilot`;
+                const text = `I'm living in ${era.name} — ${era.flavor}. ${eraShareLabel}${hours}.\nTracked locally by GamePilot`;
                 return LocalShareService.openShareIntent(channel, text);
               }}
             />
@@ -391,6 +408,7 @@ export function WeeklyPlaySnapshot({ weeklyStats, streaks }) {
     <div className="results-section">
       <div className="result-card weekly-play-card">
         <h3 className="result-title">📊 This Week</h3>
+        <p className="weekly-play-sub">Calendar week · since Monday</p>
         <div className="weekly-play-grid">
           <div className="weekly-play-metric">
             <span className="weekly-play-number">{weeklyStats.totalHours}h</span>
@@ -720,8 +738,8 @@ export function CurrentChampionCard({ library = [] }) {
                 </span>
               )}
             </div>
-            {personaLabel && <div className="champion-persona-label">{personaLabel}</div>}
-            {roastLine && <p className="champion-roast">{roastLine}</p>}
+            {personaLabel && <div className="champion-persona-label">{collapseDoubledArticle(personaLabel)}</div>}
+            {roastLine && <p className="champion-roast">{collapseDoubledArticle(roastLine)}</p>}
             {runnerUp && (
               <div className="champion-runner-up">
                 Runner-up: {runnerUp.name} ({formatChampionHours(runnerUp.minutes)})

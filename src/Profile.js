@@ -1288,6 +1288,103 @@ const Profile = ({ theme, library = [] }) => {
                     </p>
                   </div>
 
+                  {displayedPersona && (
+                    <div className="form-group">
+                      <label>Persona tools</label>
+                      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                        <button
+                          onClick={() => setShowPersonaDebug((prev) => !prev)}
+                          className="gaming-persona-debug-toggle"
+                          type="button"
+                        >
+                          {showPersonaDebug ? 'Hide debug' : 'Debug persona'}
+                        </button>
+                        <button
+                          onClick={() => setShowPersonaPicker((prev) => !prev)}
+                          className="gaming-persona-debug-toggle"
+                          type="button"
+                        >
+                          {showPersonaPicker ? 'Hide picker' : 'Choose persona'}
+                        </button>
+                        {pinnedPersonaId && (
+                          <button
+                            onClick={handleUnpinPersona}
+                            className="gaming-persona-debug-toggle"
+                            type="button"
+                            style={{ borderColor: 'var(--accent, #6c5ce7)', color: 'var(--accent, #6c5ce7)' }}
+                          >
+                            Unpin (
+                            {displayedPersona?.allArchetypes?.find((a) => a.id === pinnedPersonaId)?.label || 'Custom'})
+                          </button>
+                        )}
+                      </div>
+                      {pinnedPersonaId && (
+                        <p style={{ fontSize: '0.7rem', opacity: 0.5, margin: '4px 0 0' }}>
+                          Pinned — this persona overrides auto-detection everywhere in GamePilot.
+                        </p>
+                      )}
+                      {showPersonaDebug && (
+                        <div className="gaming-persona-debug">
+                          <div className="gaming-persona-debug-section">
+                            <strong>Signals</strong>
+                            <pre>{JSON.stringify(displayedPersona.signals, null, 2)}</pre>
+                          </div>
+                          <div className="gaming-persona-debug-section">
+                            <strong>Archetype scores</strong>
+                            <pre>{JSON.stringify(displayedPersona.allArchetypes, null, 2)}</pre>
+                          </div>
+                        </div>
+                      )}
+                      {showPersonaPicker && displayedPersona?.allArchetypes && (
+                        <div style={{ marginTop: 10, display: 'flex', flexDirection: 'column', gap: 6 }}>
+                          <p style={{ fontSize: '0.75rem', opacity: 0.6, margin: '0 0 4px' }}>
+                            Pin a persona to override auto-detection. Scores show how well each fits your play.
+                          </p>
+                          {displayedPersona.allArchetypes
+                            .filter((a) => a.score > 0)
+                            .map((arch) => (
+                              <div
+                                key={arch.id}
+                                style={{
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'space-between',
+                                  gap: 8,
+                                  padding: '8px 12px',
+                                  borderRadius: 8,
+                                  border: `1px solid ${arch.id === pinnedPersonaId ? 'var(--accent, #6c5ce7)' : 'rgba(255,255,255,0.1)'}`,
+                                  background: arch.id === pinnedPersonaId ? 'rgba(108,92,231,0.1)' : 'transparent',
+                                }}
+                              >
+                                <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                                  <span style={{ fontSize: '0.85rem', fontWeight: 600 }}>{arch.label}</span>
+                                  <span style={{ fontSize: '0.7rem', opacity: 0.5 }}>Score: {arch.score}</span>
+                                </div>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    arch.id === pinnedPersonaId ? handleUnpinPersona() : handlePinPersona(arch.id)
+                                  }
+                                  style={{
+                                    padding: '4px 14px',
+                                    borderRadius: 6,
+                                    border: '1px solid rgba(255,255,255,0.15)',
+                                    background: arch.id === pinnedPersonaId ? 'var(--accent, #6c5ce7)' : 'transparent',
+                                    color: arch.id === pinnedPersonaId ? '#fff' : 'inherit',
+                                    fontSize: '0.75rem',
+                                    cursor: 'pointer',
+                                    fontWeight: 600,
+                                  }}
+                                >
+                                  {arch.id === pinnedPersonaId ? 'Pinned' : 'Pin'}
+                                </button>
+                              </div>
+                            ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
+
                   <div className="edit-actions">
                     <button onClick={handleSave} className="save-button">
                       <Check size={16} />
@@ -1460,100 +1557,6 @@ const Profile = ({ theme, library = [] }) => {
                             <p className="gaming-persona-confidence">
                               Play a few more games and GamePilot will sharpen this roast.
                             </p>
-                          )}
-                          <button
-                            onClick={() => setShowPersonaDebug((prev) => !prev)}
-                            className="gaming-persona-debug-toggle"
-                            type="button"
-                          >
-                            {showPersonaDebug ? 'Hide debug' : 'Debug persona'}
-                          </button>
-                          {showPersonaDebug && (
-                            <div className="gaming-persona-debug">
-                              <div className="gaming-persona-debug-section">
-                                <strong>Signals</strong>
-                                <pre>{JSON.stringify(displayedPersona.signals, null, 2)}</pre>
-                              </div>
-                              <div className="gaming-persona-debug-section">
-                                <strong>Archetype scores</strong>
-                                <pre>{JSON.stringify(displayedPersona.allArchetypes, null, 2)}</pre>
-                              </div>
-                            </div>
-                          )}
-                          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 8 }}>
-                            <button
-                              onClick={() => setShowPersonaPicker((prev) => !prev)}
-                              className="gaming-persona-debug-toggle"
-                              type="button"
-                            >
-                              {showPersonaPicker ? 'Hide picker' : 'Choose persona'}
-                            </button>
-                            {pinnedPersonaId && (
-                              <button
-                                onClick={handleUnpinPersona}
-                                className="gaming-persona-debug-toggle"
-                                type="button"
-                                style={{ borderColor: 'var(--accent, #6c5ce7)', color: 'var(--accent, #6c5ce7)' }}
-                              >
-                                Unpin (
-                                {displayedPersona?.allArchetypes?.find((a) => a.id === pinnedPersonaId)?.label ||
-                                  'Custom'}
-                                )
-                              </button>
-                            )}
-                          </div>
-                          {pinnedPersonaId && (
-                            <p style={{ fontSize: '0.7rem', opacity: 0.5, margin: '4px 0 0' }}>
-                              Pinned — this persona overrides auto-detection everywhere in GamePilot.
-                            </p>
-                          )}
-                          {showPersonaPicker && displayedPersona?.allArchetypes && (
-                            <div style={{ marginTop: 10, display: 'flex', flexDirection: 'column', gap: 6 }}>
-                              <p style={{ fontSize: '0.75rem', opacity: 0.6, margin: '0 0 4px' }}>
-                                Pin a persona to override auto-detection. Scores show how well each fits your play.
-                              </p>
-                              {displayedPersona.allArchetypes
-                                .filter((a) => a.score > 0)
-                                .map((arch) => (
-                                  <div
-                                    key={arch.id}
-                                    style={{
-                                      display: 'flex',
-                                      alignItems: 'center',
-                                      justifyContent: 'space-between',
-                                      gap: 8,
-                                      padding: '8px 12px',
-                                      borderRadius: 8,
-                                      border: `1px solid ${arch.id === pinnedPersonaId ? 'var(--accent, #6c5ce7)' : 'rgba(255,255,255,0.1)'}`,
-                                      background: arch.id === pinnedPersonaId ? 'rgba(108,92,231,0.1)' : 'transparent',
-                                    }}
-                                  >
-                                    <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                                      <span style={{ fontSize: '0.85rem', fontWeight: 600 }}>{arch.label}</span>
-                                      <span style={{ fontSize: '0.7rem', opacity: 0.5 }}>Score: {arch.score}</span>
-                                    </div>
-                                    <button
-                                      type="button"
-                                      onClick={() =>
-                                        arch.id === pinnedPersonaId ? handleUnpinPersona() : handlePinPersona(arch.id)
-                                      }
-                                      style={{
-                                        padding: '4px 14px',
-                                        borderRadius: 6,
-                                        border: '1px solid rgba(255,255,255,0.15)',
-                                        background:
-                                          arch.id === pinnedPersonaId ? 'var(--accent, #6c5ce7)' : 'transparent',
-                                        color: arch.id === pinnedPersonaId ? '#fff' : 'inherit',
-                                        fontSize: '0.75rem',
-                                        cursor: 'pointer',
-                                        fontWeight: 600,
-                                      }}
-                                    >
-                                      {arch.id === pinnedPersonaId ? 'Pinned' : 'Pin'}
-                                    </button>
-                                  </div>
-                                ))}
-                            </div>
                           )}
                         </div>
                       )}
@@ -2110,18 +2113,18 @@ const Profile = ({ theme, library = [] }) => {
                 )}
               </div>
             </CollapsibleSection>
-          </div>
 
-          {/* Game Release Calendar */}
-          <CollapsibleSection
-            title="Release Calendar"
-            subtitle="Upcoming launches and saved event reminders."
-            badge="Calendar"
-            icon={<Clock size={18} />}
-            className={getSectionClass(11)}
-          >
-            <GameCalendar />
-          </CollapsibleSection>
+            {/* Game Release Calendar */}
+            <CollapsibleSection
+              title="Release Calendar"
+              subtitle="Upcoming launches and saved event reminders."
+              badge="Calendar"
+              icon={<Clock size={18} />}
+              className={getSectionClass(11)}
+            >
+              <GameCalendar />
+            </CollapsibleSection>
+          </div>
 
           <div
             aria-hidden="true"

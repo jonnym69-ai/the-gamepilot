@@ -328,6 +328,30 @@
   margin-right: auto;
   line-height: 1.4;
 }
+.perfect-play-section .action-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}
+.perfect-play-section .action-button {
+  flex: 0 1 auto;
+  padding: 12px 24px;
+  font-size: 0.95rem;
+}
+.perfect-play-section .action-button.accent,
+.perfect-play-section .action-button.secondary {
+  background: transparent;
+  color: var(--text-secondary, #aab4c4);
+  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.14));
+  box-shadow: none;
+}
+.perfect-play-section .action-button.accent:hover,
+.perfect-play-section .action-button.secondary:hover {
+  color: var(--text-primary, #fff);
+  border-color: var(--accent-color, #ff8c1a);
+  box-shadow: none;
+}
 /* Responsive Match My Mood */
 
 @media (max-width: 768px) {
@@ -1539,9 +1563,12 @@
 /* Recent Sessions Summary */
 
 .recent-sessions-card .recent-sessions-body {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+}
+.recent-sessions-card .recent-sessions-body > .session-journal-list {
+  grid-column: 1 / -1;
 }
 .recent-session-item {
   display: flex;
@@ -1690,7 +1717,7 @@
 .because-you-are-card .game-card {
   background: rgba(255, 255, 255, 0.04);
   border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 16px;
+  border-radius: 18px;
   padding: 12px;
   transition:
     transform 0.2s ease,
@@ -1701,8 +1728,41 @@
   box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
   border-color: rgba(255, 255, 255, 0.14);
 }
+.because-you-are-card .game-name {
+  font-size: 1rem;
+  margin-bottom: 4px;
+}
+.because-you-are-card .game-platform {
+  font-size: 0.72rem;
+  margin-bottom: 8px;
+}
+.because-you-are-card .game-info {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 12px;
+  margin-bottom: 12px;
+  color: var(--text);
+  opacity: 0.65;
+  font-size: 0.8rem;
+}
+.because-you-are-card .game-info .game-genre,
+.because-you-are-card .game-info .game-playtime {
+  opacity: 1;
+}
+.because-you-are-card .game-actions {
+  margin-top: auto;
+  padding-top: 10px;
+}
 /* Weekly Play Snapshot */
 
+.weekly-play-card .weekly-play-sub {
+  margin: -8px 0 14px;
+  font-size: 0.75rem;
+  color: var(--text);
+  opacity: 0.55;
+}
 .weekly-play-card .weekly-play-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(80px, 1fr));
@@ -1737,10 +1797,10 @@
 /* Champion Card (This Week's Champion spotlight) */
 
 .champion-card {
-  padding: 20px 22px;
+  padding: 22px 24px;
   border: 1px solid rgba(251, 191, 36, 0.14);
   background: radial-gradient(circle at 8% 45%, rgba(251, 191, 36, 0.09), transparent 32%),
-    linear-gradient(135deg, rgba(255, 255, 255, 0.045), rgba(255, 255, 255, 0.012));
+    linear-gradient(135deg, rgba(18, 18, 26, 0.94), rgba(14, 14, 20, 0.92));
 }
 .champion-card-header {
   display: flex;
@@ -1808,7 +1868,7 @@
   display: flex;
   align-items: baseline;
   gap: 6px;
-  margin-bottom: 8px;
+  margin-bottom: 10px;
 }
 .champion-hours {
   font-size: 1.5rem;
@@ -1830,20 +1890,21 @@
   font-weight: 600;
   color: var(--text);
   opacity: 0.8;
-  margin-bottom: 4px;
+  margin-bottom: 8px;
   font-style: italic;
 }
 .champion-roast {
   font-size: 0.85rem;
   color: var(--text);
   opacity: 0.7;
-  line-height: 1.4;
-  margin: 0 0 6px 0;
+  line-height: 1.45;
+  margin: 0 0 10px 0;
 }
 .champion-runner-up {
   font-size: 0.75rem;
   color: var(--text);
   opacity: 0.5;
+  margin-top: 4px;
 }
 .champion-card-secondary {
   display: flex;
@@ -2118,25 +2179,29 @@
 
 /* Buy Next: single cycling card + honest quiet state */
 .buy-next-single {
-  grid-template-columns: minmax(0, 640px);
+  grid-template-columns: minmax(0, 720px);
 }
 .buy-next-card {
   opacity: 1;
   animation: none;
   display: flex;
-  flex-direction: column;
-  max-width: 420px;
+  flex-direction: row;
+  align-items: stretch;
+  max-width: 720px;
 }
-/* Art on top: cover-fit foreground over a blurred, darkened copy of the same
-   image. The slot adapts to the loaded image's real orientation so landscape
-   fallbacks aren't cropped into a portrait box. */
+/* Art on the left: cover-fit foreground over a blurred, darkened copy of the
+   same image. The slot adapts to the loaded image's real orientation so
+   landscape fallbacks aren't cropped into a portrait box. */
 .buy-next-art {
   position: relative;
-  margin: -22px -22px 14px;
-  aspect-ratio: 2 / 3;
-  border-radius: 19px 19px 0 0;
+  flex: 0 0 200px;
+  align-self: stretch;
+  margin: -22px 0 -22px -22px;
+  aspect-ratio: auto;
+  border-radius: 19px 0 0 19px;
   overflow: hidden;
   background: rgba(255, 255, 255, 0.04);
+  border-right: 1px solid rgba(255, 255, 255, 0.08);
 }
 .buy-next-art--landscape {
   aspect-ratio: 16 / 9;
@@ -2167,6 +2232,7 @@
   flex-direction: column;
   flex: 1;
   min-width: 0;
+  padding-right: 4px;
 }
 .buy-next-badge {
   position: static;
@@ -2281,10 +2347,28 @@
   margin: 0;
   aspect-ratio: 3 / 4;
   border-radius: 10px;
+  border-right: none;
 }
 .buy-next-backlog-art.buy-next-art--landscape {
   aspect-ratio: 16 / 9;
   align-self: center;
+}
+@media (max-width: 640px) {
+  .buy-next-card {
+    flex-direction: column;
+  }
+  .buy-next-art {
+    flex: 0 0 auto;
+    align-self: auto;
+    width: 100%;
+    margin: -22px -22px 14px;
+    aspect-ratio: 2 / 3;
+    border-radius: 19px 19px 0 0;
+    border-right: none;
+  }
+  .buy-next-art.buy-next-art--landscape {
+    aspect-ratio: 16 / 9;
+  }
 }
 .buy-next-backlog .buy-next-details {
   gap: 4px;
@@ -2432,7 +2516,7 @@
   flex: 0 0 auto;
   font-weight: 700;
   font-size: 0.9rem;
-  color: var(--accent, #6c8cff);
+  color: var(--accent-color, #ff8c1a);
   min-width: 42px;
 }
 .wishlist-suggestion-text {
@@ -2615,6 +2699,28 @@
   color: var(--success, #4caf82);
   font-weight: 600;
 }
+.wishlist-suggestion-view {
+  padding: 5px 12px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  border-radius: 8px;
+  border: 1px solid var(--border, rgba(255, 255, 255, 0.16));
+  color: var(--text-secondary, #9aa3b2);
+  text-decoration: none;
+  transition:
+    color 0.15s ease,
+    border-color 0.15s ease;
+}
+.wishlist-suggestion-view:hover {
+  color: var(--accent-color, #ff8c1a);
+  border-color: var(--accent-color, #ff8c1a);
+}
+.wishlist-suggestions-more {
+  margin: 10px 0 0;
+  font-size: 0.78rem;
+  color: var(--text-secondary, #9aa3b2);
+  font-style: italic;
+}
 .home-backlog-section .home-backlog-stats {
   margin-bottom: 16px;
 }
@@ -2682,14 +2788,19 @@
 .home-backlog-game-artwork {
   flex-shrink: 0;
   width: 64px;
-  height: 90px;
+  height: 96px;
   border-radius: 6px;
   overflow: hidden;
+}
+.home-backlog-game-artwork .lazy-image-container {
+  width: 100%;
+  height: 100%;
 }
 .home-backlog-game-artwork img {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  object-position: top center;
 }
 .home-backlog-game-info {
   display: flex;

@@ -394,4 +394,41 @@ describe('buildChronicle', () => {
     const second = stripGeneratedAt(buildChronicle(buildSampleSessions(), libraryWithImports));
     expect(second).toEqual(first);
   });
+
+  it('normalizes legacy doubled-article era names in narration', () => {
+    const history = [session('Hades', at(2026, 4, 30, 20), 120), session('Hades', at(2026, 4, 30, 22), 120)];
+    const eraHistory = [
+      {
+        name: 'The The Lord of the Rings: Return to Moria™ Era',
+        topGame: 'Hades',
+        since: at(2026, 4, 30, 21).getTime(),
+      },
+    ];
+    const { chapters, facts } = buildChronicle(history, [], {
+      eraHistory,
+      now: at(2026, 4, 30, 23).getTime(),
+    });
+    const eraEvent = facts.narrativeEvents.find((event) => event.type === 'era');
+    expect(eraEvent.name).toBe('The Lord of the Rings: Return to Moria™ Era');
+    const all = chapters.flatMap((chapter) => chapter.paragraphs).join(' ');
+    expect(all).not.toContain('The The');
+    expect(all).toContain('The Lord of the Rings: Return to Moria™ Era');
+  });
+
+  it('keeps reconstructed events dated before the first session out of chapter one', () => {
+    const history = [session('Hades', at(2026, 4, 30, 20), 120)];
+    const library = [
+      {
+        name: 'Hades',
+        completionHistory: [{ status: 'beaten', timestamp: at(2026, 4, 4, 12).getTime() }],
+      },
+    ];
+    const { chapters, facts } = buildChronicle(history, library, { now: at(2026, 4, 30, 23).getTime() });
+    const opening = chapters[0].paragraphs.join(' ');
+    expect(opening).toContain('The chronicle opens on May 30th, 2026');
+    expect(opening).not.toContain('May 4th');
+    expect(opening).not.toContain('marked Hades');
+    // The pre-record event is still preserved in the facts for other surfaces.
+    expect(facts.narrativeEvents.some((event) => event.type === 'completion')).toBe(true);
+  });
 });

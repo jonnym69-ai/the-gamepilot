@@ -1,13 +1,14 @@
 .gamer-identity-card {
   --persona-accent: var(--accent, #3dd9ff);
   --persona-accent-rgb: 61, 217, 255;
+  --chrome: var(--accent-color, #ff8c1a);
   background: var(--surface-elevated, rgba(255, 255, 255, 0.04));
-  border: 1px solid rgba(var(--persona-accent-rgb), 0.28);
-  border-top: 3px solid var(--persona-accent);
+  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.1));
+  border-top: 3px solid var(--chrome);
   border-radius: 16px;
   padding: 20px;
   margin-bottom: 16px;
-  box-shadow: 0 8px 28px rgba(var(--persona-accent-rgb), 0.07);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.22);
 }
 .gamer-identity-card.empty {
   display: flex;
@@ -30,7 +31,7 @@
   gap: 8px;
   font-size: 0.9rem;
   font-weight: 600;
-  color: var(--accent, #3dd9ff);
+  color: var(--chrome);
   text-transform: uppercase;
   letter-spacing: 0.06em;
 }
@@ -45,17 +46,17 @@
   width: 32px;
   height: 32px;
   border-radius: 8px;
-  border: 1px solid var(--accent-muted, rgba(61, 217, 255, 0.18));
-  background: var(--accent-muted, rgba(61, 217, 255, 0.14));
-  color: var(--accent, #3dd9ff);
+  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.14));
+  background: transparent;
+  color: var(--chrome);
   cursor: pointer;
   transition:
     background 0.15s,
     color 0.15s;
 }
 .gamer-card-btn:hover {
-  background: var(--accent-muted, rgba(61, 217, 255, 0.15));
-  color: var(--accent, #3dd9ff);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--chrome);
 }
 .gamer-card-identity {
   display: flex;
@@ -70,9 +71,8 @@
   width: 64px;
   height: 64px;
   border-radius: 14px;
-  background: rgba(var(--persona-accent-rgb), 0.14);
-  border: 1px solid rgba(var(--persona-accent-rgb), 0.45);
-  box-shadow: 0 0 18px rgba(var(--persona-accent-rgb), 0.18);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.16));
   color: var(--persona-accent);
   flex-shrink: 0;
 }
@@ -373,8 +373,8 @@
   color: #4ade80;
 }
 .gamer-confidence-badge.is-growing {
-  background: rgba(61, 217, 255, 0.12);
-  color: var(--accent, #3dd9ff);
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--chrome);
 }
 .gamer-confidence-badge.is-provisional {
   background: rgba(251, 191, 36, 0.14);
@@ -389,7 +389,7 @@
   padding: 0;
   font: inherit;
   font-style: normal;
-  color: var(--accent, #3dd9ff);
+  color: var(--chrome);
   text-decoration: underline;
   cursor: pointer;
 }
@@ -441,9 +441,9 @@
   margin-top: 14px;
   padding: 8px 12px;
   border-radius: 10px;
-  background: rgba(var(--persona-accent-rgb, 61, 217, 255), 0.08);
-  border: 1px solid rgba(var(--persona-accent-rgb, 61, 217, 255), 0.2);
-  color: var(--persona-accent, #3dd9ff);
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.12));
+  color: var(--text-primary, #f1f5f9);
   font-size: 12px;
 }
 .gamer-era-name {
@@ -466,30 +466,34 @@
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.12em;
-  color: var(--persona-accent, #3dd9ff);
+  color: var(--chrome);
   margin-bottom: 8px;
 }
 .gamer-sheet-stats {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px 16px;
+  gap: 12px 18px;
 }
 .gamer-sheet-stat {
   display: flex;
-  align-items: center;
-  gap: 8px;
+  flex-direction: column;
+  gap: 6px;
   min-width: 0;
   font-size: 11px;
 }
+.gamer-sheet-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
 .gamer-sheet-name {
-  flex: 0 0 96px;
   font-weight: 700;
   color: var(--text-secondary, #8b9bb4);
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
 .gamer-sheet-track {
-  flex: 1;
   height: 6px;
   border-radius: 999px;
   background: rgba(148, 163, 184, 0.16);
@@ -498,12 +502,14 @@
 .gamer-sheet-fill {
   height: 100%;
   border-radius: 999px;
-  background: var(--persona-accent, #3dd9ff);
+  background: var(--chrome);
+}
+@supports (color: color-mix(in srgb, black, white)) {
+  .gamer-sheet-fill {
+    background: linear-gradient(90deg, color-mix(in srgb, var(--chrome) 55%, transparent), var(--chrome));
+  }
 }
 .gamer-sheet-value {
-  flex: 0 0 auto;
-  min-width: 34px;
-  text-align: right;
   font-weight: 700;
   color: var(--text-primary);
 }
@@ -563,7 +569,7 @@
   letter-spacing: 0.08em;
   padding: 1px 7px;
   border-radius: 999px;
-  background: rgba(61, 217, 255, 0.14);
-  border: 1px solid rgba(61, 217, 255, 0.3);
-  color: var(--text-accent, var(--accent-color, #3dd9ff));
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.14));
+  color: var(--chrome);
 }

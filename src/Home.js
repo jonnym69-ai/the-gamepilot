@@ -58,6 +58,7 @@ import {
 } from './components/IdentityWidgets';
 import AchievementCompletionCard from './components/AchievementCompletionCard';
 import EraArchiveCard from './components/EraArchiveCard';
+import { formatPrice, getCurrentCurrency } from './CurrencyConverter';
 import GettingStartedModal from './components/GettingStartedModal';
 import {
   readGettingStartedPreferences,
@@ -127,21 +128,26 @@ function Home({
 
   const safeLibrary = useMemo(() => (Array.isArray(library) ? library : []), [library]);
 
+  const isDiscoverView = homeView === 'discover';
+
   const recentGames = useMemo(() => {
+    if (!isDiscoverView) return [];
     return safeLibrary
       .filter((game) => game.last_played && game.time_played > 0)
       .sort((a, b) => new Date(b.last_played) - new Date(a.last_played))
       .slice(0, 5);
-  }, [safeLibrary]);
+  }, [isDiscoverView, safeLibrary]);
 
   const featuredGames = useMemo(() => {
+    if (!isDiscoverView) return [];
     return safeLibrary
       .filter((game) => game.time_played > 120)
       .sort((a, b) => b.time_played - a.time_played)
       .slice(0, 5);
-  }, [safeLibrary]);
+  }, [isDiscoverView, safeLibrary]);
 
   const topRatedGames = useMemo(() => {
+    if (!isDiscoverView) return [];
     return safeLibrary
       .filter((game) => typeof game?.userRating === 'number' && game.userRating > 0)
       .sort((left, right) => {
@@ -153,7 +159,7 @@ function Home({
         return (right.time_played || 0) - (left.time_played || 0);
       })
       .slice(0, 6);
-  }, [safeLibrary]);
+  }, [isDiscoverView, safeLibrary]);
 
   const getHomeShelfGameKey = useCallback((game) => {
     if (!game) {
@@ -164,6 +170,7 @@ function Home({
   }, []);
 
   useEffect(() => {
+    if (homeView === 'today') return;
     // Compute habits and insights surfaces
     try {
       setStreaks(HabitTrackerService.getStreaks());
@@ -175,8 +182,7 @@ function Home({
     } catch (e) {
       console.error('Home: failed to load weekly stats', e);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [homeView]);
 
   // Keep the main-process friends watcher in step with the library and the
   // user's notification prefs — Today mounts on every app open.
@@ -634,6 +640,7 @@ function Home({
   }, []);
 
   const availableGenres = React.useMemo(() => {
+    if (!isDiscoverView) return [];
     const genres = new Set();
     if (library && Array.isArray(library)) {
       library.forEach((game) => {
@@ -667,7 +674,7 @@ function Home({
           'Management',
           'Survival',
         ];
-  }, [library]);
+  }, [isDiscoverView, library]);
 
   const endSessionButtonStyle = {
     backgroundColor: '#dc3545',
@@ -684,10 +691,10 @@ function Home({
     Array.isArray(library) && library.length > 0
       ? mood || RecommendationEngine.getMoodWithMostGames(library)
       : mood || null;
-  const continuePlayingResult = React.useMemo(
-    () => RecommendationEngine.getContinuePlayingResult(library, recommendationMood, time, lastPlayedGame),
-    [lastPlayedGame, library, recommendationMood, time]
-  );
+  const continuePlayingResult = React.useMemo(() => {
+    if (!isDiscoverView) return null;
+    return RecommendationEngine.getContinuePlayingResult(library, recommendationMood, time, lastPlayedGame);
+  }, [isDiscoverView, lastPlayedGame, library, recommendationMood, time]);
   const continuePlayingEntry = continuePlayingResult?.primaryEntry || null;
   const continuePlayingGame = continuePlayingEntry?.game || continuePlayingResult?.primaryGame || null;
   const { artwork: continuePlayingArtwork, placeholder: continuePlayingPlaceholder } = resolveGameArtworkBundle(
@@ -779,7 +786,7 @@ function Home({
   );
   const rediscoverShelfEntry = rediscoverEntries[0] || null;
   const rediscoverShelfFallback = useMemo(() => {
-    if (!Array.isArray(library) || library.length === 0) {
+    if (!isDiscoverView || !Array.isArray(library) || library.length === 0) {
       return null;
     }
 
@@ -823,7 +830,7 @@ function Home({
     const pickIndex = Math.abs(seedNumber) % topPool.length;
 
     return topPool[pickIndex]?.game || null;
-  }, [continuePlayingGame, getHomeShelfGameKey, library, tonightPickGame]);
+  }, [continuePlayingGame, getHomeShelfGameKey, isDiscoverView, library, tonightPickGame]);
   const rediscoverShelfGame = rediscoverShelfEntry?.game || rediscoverShelfFallback || null;
   const { artwork: rediscoverShelfArtwork, placeholder: rediscoverShelfPlaceholder } = resolveGameArtworkBundle(
     rediscoverShelfGame,
@@ -831,6 +838,7 @@ function Home({
   );
 
   const favoriteShelfFallback = useMemo(() => {
+    if (!isDiscoverView) return null;
     const excludedKeys = new Set(
       [
         getHomeShelfGameKey(tonightPickGame),
@@ -863,6 +871,7 @@ function Home({
     continuePlayingGame,
     featuredGames,
     getHomeShelfGameKey,
+    isDiscoverView,
     library,
     recentGames,
     rediscoverShelfGame,
@@ -881,14 +890,14 @@ function Home({
 
   const recentLibraryActivity = recentGames.length;
   const similarToRecentResult = React.useMemo(() => {
-    if (!Array.isArray(library) || library.length === 0 || recentGames.length === 0) return null;
+    if (!isDiscoverView || !Array.isArray(library) || library.length === 0 || recentGames.length === 0) return null;
     try {
       return RecommendationEngine.getSimilarToRecent(library, recentGames, 3);
     } catch (e) {
       console.warn('getSimilarToRecent failed:', e);
       return null;
     }
-  }, [library, recentGames]);
+  }, [isDiscoverView, library, recentGames]);
   const similarToRecentEntries = similarToRecentResult?.entries || [];
   const similarToRecentReference = similarToRecentResult?.meta?.referenceGame || null;
 
@@ -947,7 +956,7 @@ function Home({
                   {reasons.length > 0 && <div className="home-shelf-card-reason">{reasons[0]}</div>}
                   <div className="home-shelf-card-meta">
                     {game.time_played > 120
-                      ? `${formatPlaytime(game.time_played)} played`
+                      ? formatPlaytime(game.time_played)
                       : game.time_played > 0
                         ? 'Barely touched'
                         : 'Unplayed in your backlog'}
@@ -1143,7 +1152,11 @@ function Home({
             )}
             <div className="discovery-card-price">
               {price ? (
-                <span className="discovery-price">{price.priceFormatted || `$${price.price}`}</span>
+                <span className="discovery-price">
+                  {typeof price.price === 'number'
+                    ? formatPrice(price.price, getCurrentCurrency())
+                    : price.priceFormatted || 'Price unavailable'}
+                </span>
               ) : (
                 <span className="discovery-price">Price unavailable</span>
               )}

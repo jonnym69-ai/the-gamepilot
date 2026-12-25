@@ -32,4 +32,12 @@ export const displayGameTitle = (name) => {
   return rest ? `${Article} ${base}: ${rest}` : `${Article} ${base}`;
 };
 
+/**
+ * collapseDoubledArticle — display-only repair for labels written before the
+ * leading-"The" fix, e.g. era names stored as "The The X Era". Collapses any
+ * "The The"/"the the" pair while preserving the first word's casing.
+ */
+export const collapseDoubledArticle = (value) =>
+  String(value || '').replace(/\b([Tt])he\s+[Tt]he\b/g, (match, first) => `${first}he`);
+
 export default displayGameTitle;

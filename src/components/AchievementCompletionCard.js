@@ -341,7 +341,11 @@ const AchievementCompletionCard = ({ library = [] }) => {
             const context = game.implied && game.lastPlayedMs ? `last played ${timeAgo(game.lastPlayedMs)}` : null;
             const estimate =
               game.remainingHours != null
-                ? `~${Math.ceil(game.remainingHours)}h to credits`
+                ? game.remainingHours > 0
+                  ? game.remainingHours < 1
+                    ? 'Under 1h to credits'
+                    : `~${Math.ceil(game.remainingHours)}h to credits`
+                  : 'Ready to finish'
                 : game.playedMinutes > 0
                   ? `${Math.round(game.playedMinutes / 60)}h logged`
                   : game.implied

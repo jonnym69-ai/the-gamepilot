@@ -7,6 +7,7 @@ import { GameCurationService } from './GameCurationService';
 import SignatureTitleService from './SignatureTitleService';
 import SteamAchievementsService from './SteamAchievementsService';
 import StorageService from './StorageService';
+import { collapseDoubledArticle } from '../utils/gameTitle';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -53,7 +54,7 @@ const eraHeadline = (gameName) => {
     const history = StorageService.get('currentEraHistory', []);
     if (!Array.isArray(history)) return null;
     const hit = [...history].reverse().find((entry) => nameKey(entry?.topGame) === gameName);
-    return hit ? { name: hit.name, since: hit.since } : null;
+    return hit ? { name: collapseDoubledArticle(hit.name), since: hit.since } : null;
   } catch {
     return null;
   }

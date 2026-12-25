@@ -100,6 +100,14 @@
 .discover-quick-pick-details {
   padding: 12px 14px 14px;
 }
+.discover-quick-pick-cards .discover-quick-pick-details {
+  display: flex;
+  flex-direction: column;
+}
+.discover-quick-pick-cards .discover-quick-pick-details > .discover-quick-pick-play,
+.discover-quick-pick-cards .discover-quick-pick-details > .discover-quick-pick-actions {
+  margin-top: auto;
+}
 .discover-quick-pick-details h3 {
   margin: 0 0 4px;
   font-size: 0.95rem;
@@ -134,16 +142,35 @@
   font-weight: 700;
 }
 .discover-pick-dismiss {
-  margin: 6px 0 0 8px;
-  padding: 7px;
-  min-height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  margin: 8px 0 0 8px;
+  padding: 0;
   border: 1px solid var(--border-color, #646464);
   border-radius: 8px;
   background: transparent;
-  color: var(--text-primary, #e8eaf0);
+  color: var(--text-secondary, #aab4c4);
   cursor: pointer;
-  font: inherit;
-  font-size: 0.78rem;
+}
+.discover-pick-dismiss:hover {
+  color: var(--text-primary, #e8eaf0);
+  border-color: var(--text-secondary, #aab4c4);
+}
+.discover-quick-pick-details .recommendation-preference {
+  margin-top: 10px;
+}
+.discover-quick-pick-details .recommendation-preference-label {
+  font-size: 0.65rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.discover-quick-pick-details .recommendation-preference-select {
+  min-height: 30px;
+  padding: 4px 8px;
+  font-size: 0.75rem;
 }
 .discover-skipped-picks {
   display: flex;
@@ -255,6 +282,44 @@
 .discover-free-offer h3 {
   font-size: 1rem;
 }
+/* Epic strip stacks above the wider giveaway grid so neither side leaves a
+   dead column; the feed itself becomes a compact multi-column grid. */
+.discover-giveaway-panels > .discover-epic-radar:not(.discover-giveaway-feed) {
+  padding: 16px 20px;
+}
+.discover-giveaway-panels > .discover-epic-radar:not(.discover-giveaway-feed) .discover-free-offers {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 8px 18px;
+}
+.discover-giveaway-panels > .discover-epic-radar:not(.discover-giveaway-feed) .discover-free-offer {
+  grid-template-columns: minmax(72px, 0.55fr) minmax(0, 1fr);
+  gap: 10px;
+  padding: 10px 0;
+}
+.discover-giveaway-panels
+  > .discover-epic-radar:not(.discover-giveaway-feed)
+  .discover-free-offer
+  > .lazy-image-container {
+  height: 88px;
+}
+.discover-giveaway-feed .discover-free-offers {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+}
+.discover-giveaway-feed .discover-prime-card {
+  grid-column: 1 / -1;
+}
+.discover-giveaway-feed .discover-prime-card > div {
+  grid-column: 1 / -1;
+}
+.discover-giveaway-feed .discover-free-offer {
+  grid-template-columns: minmax(64px, 0.55fr) minmax(0, 1fr);
+  gap: 10px;
+  padding: 10px 0;
+  align-content: start;
+}
+.discover-giveaway-feed .discover-free-offer > .lazy-image-container {
+  height: 96px;
+}
 .discover-offer-badge {
   font-size: 0.72rem;
   font-weight: 700;
@@ -310,10 +375,9 @@
   margin: 16px 0;
 }
 .discover-giveaway-panels {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
+  display: flex;
+  flex-direction: column;
   gap: 16px;
-  align-items: start;
 }
 .discover-essential-cards {
   display: grid;

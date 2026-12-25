@@ -142,6 +142,15 @@
   flex-shrink: 0;
 }
 
+a.gaming-vitals-chip {
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease,
+    transform 0.15s ease;
+}
+
 a.gaming-vitals-chip:hover {
   border-color: var(--accent-color, #ff8c1a);
+  background: var(--bg-secondary, rgba(255, 255, 255, 0.05));
+  transform: translateY(-1px);
 }

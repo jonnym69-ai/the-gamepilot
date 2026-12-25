@@ -51,27 +51,27 @@ const SPECIAL_EVENT_DOODLES = [
     accent: '',
     isEventMatch: (d) => d.getMonth() === 11 && d.getDate() >= 18, // Late Dec
     fontFamily: '"Inter", "Segoe UI", sans-serif',
-    background: 'linear-gradient(135deg, rgba(10,25,47,0.96), rgba(20,50,90,0.94))',
-    border: '1px solid rgba(100, 210, 255, 0.4)',
-    shadow: '0 20px 45px rgba(100, 210, 255, 0.3)',
+    background: 'linear-gradient(135deg, rgba(32,12,12,0.96), rgba(58,22,14,0.94))',
+    border: '1px solid rgba(255, 190, 90, 0.4)',
+    shadow: '0 20px 45px rgba(255, 170, 60, 0.28)',
     letterPalette: [
       {
-        gradient: 'linear-gradient(180deg, #e0f2fe 0%, #7dd3fc 100%)',
-        shadow: '0 8px 18px rgba(125,211,252,0.7)',
+        gradient: 'linear-gradient(180deg, #fef3c7 0%, #fbbf24 100%)',
+        shadow: '0 8px 18px rgba(251,191,36,0.6)',
         tilt: -2,
       },
       {
-        gradient: 'linear-gradient(180deg, #38bdf8 0%, #0284c7 100%)',
-        shadow: '0 8px 18px rgba(56,189,248,0.6)',
+        gradient: 'linear-gradient(180deg, #fb923c 0%, #dc2626 100%)',
+        shadow: '0 8px 18px rgba(251,146,60,0.55)',
         tilt: 3,
       },
       {
-        gradient: 'linear-gradient(180deg, #fae8ff 0%, #f472b6 100%)',
-        shadow: '0 8px 18px rgba(244,114,182,0.5)',
+        gradient: 'linear-gradient(180deg, #fff7ed 0%, #fdba74 100%)',
+        shadow: '0 8px 18px rgba(253,186,116,0.5)',
         tilt: -1,
       },
     ],
-    metaStyle: { color: '#bae6fd', letterSpacing: '0.1em', textTransform: 'uppercase' },
+    metaStyle: { color: '#fcd34d', letterSpacing: '0.1em', textTransform: 'uppercase' },
     pattern: 'stars',
   },
   {

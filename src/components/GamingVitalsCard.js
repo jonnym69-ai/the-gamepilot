@@ -53,7 +53,15 @@ const getUpcomingRelease = (summary) => {
 // strip: current era, upcoming wishlist releases and deal alerts. Descriptive,
 // not judgemental: it mirrors your pattern.
 export default function GamingVitalsCard() {
-  const vitals = useMemo(() => GamingVitalsService.getVitals(SessionRepository.getSessionHistory()), []);
+  const vitals = useMemo(
+    () =>
+      GamingVitalsService.getVitals(
+        typeof SessionRepository.getSessionHistoryReadOnly === 'function'
+          ? SessionRepository.getSessionHistoryReadOnly()
+          : SessionRepository.getSessionHistory()
+      ),
+    []
+  );
   const era = useMemo(getEra, []);
   const [wishlistAlerts, setWishlistAlerts] = useState(getWishlistAlerts);
   const [nextRelease, setNextRelease] = useState(() => getUpcomingRelease(ReleaseTrackerService.getSummary()));
@@ -75,6 +83,17 @@ export default function GamingVitalsCard() {
   const { today, week, weeklyNorm, typicalStartHour, streak, daysSinceLast } = vitals || {};
   const totalBand = hasVitals ? week.bands.deep + week.bands.steady + week.bands.hop || 1 : 0;
   const seg = (n) => `${Math.max(0, (n / totalBand) * 100)}%`;
+  const eraMeta = era?.estimated
+    ? 'Estimated era'
+    : era?.eraStatus === 'forming'
+      ? `Era forming · Day ${era.dayCount || 1}`
+      : era?.dayCount
+        ? `Day ${era.dayCount}`
+        : era?.eraStatus === 'binge'
+          ? 'Deep run'
+          : era?.eraStatus === 'focus'
+            ? 'Current focus'
+            : 'Quiet season';
 
   return (
     <section className="gaming-vitals" aria-label="Gaming vitals">
@@ -158,11 +177,7 @@ export default function GamingVitalsCard() {
             <Link to="/?view=identity" className="gaming-vitals-chip">
               <span>
                 <strong>{era.name}</strong>
-                <span className="gaming-vitals-chip-meta">
-                  {[era.estimated ? 'Estimated era' : `Day ${era.dayCount || 1}`, era.flavor]
-                    .filter(Boolean)
-                    .join(' · ')}
-                </span>
+                <span className="gaming-vitals-chip-meta">{[eraMeta, era.flavor].filter(Boolean).join(' · ')}</span>
               </span>
             </Link>
           )}

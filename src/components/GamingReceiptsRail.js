@@ -1,8 +1,16 @@
 import React, { useMemo, useRef, useState, useCallback, useEffect } from 'react';
-import { ChevronLeft, ChevronRight, Trophy } from 'lucide-react';
+import { CalendarDays, ChevronLeft, ChevronRight, Flag, Flame, Rocket, Timer, Trophy } from 'lucide-react';
 import GamingReceiptsService from '../services/GamingReceiptsService';
-import { getGameArtworkPlaceholder } from '../services/GameArtworkService';
 import './GamingReceiptsRail.css';
+
+const KIND_ICONS = {
+  'longest-session': Timer,
+  'top-game': Trophy,
+  'monthly-launches': Rocket,
+  'biggest-week': CalendarDays,
+  'longest-streak': Flame,
+  'first-game': Flag,
+};
 
 // Horizontal rail of "receipt" cards — undeniable stats from session history,
 // each on the game's cover art. Manual scroll/arrow navigation only; nothing
@@ -72,16 +80,16 @@ export default function GamingReceiptsRail() {
         aria-label="Gaming receipts"
       >
         {receipts.map((receipt) => {
-          const art =
-            receipt.art || getGameArtworkPlaceholder({ game: { name: receipt.gameName }, surface: 'portrait' });
+          const KindIcon = KIND_ICONS[receipt.kind] || Trophy;
           return (
-            <article
-              key={receipt.id}
-              className="gaming-receipt-card"
-              role="listitem"
-              style={{ backgroundImage: `url("${art}")` }}
-            >
-              <div className="gaming-receipt-shade" aria-hidden="true" />
+            <article key={receipt.id} className="gaming-receipt-card" role="listitem">
+              {receipt.art ? (
+                <img className="gaming-receipt-art" src={receipt.art} alt="" loading="lazy" />
+              ) : (
+                <span className="gaming-receipt-icon" aria-hidden="true">
+                  <KindIcon size={20} />
+                </span>
+              )}
               <div className="gaming-receipt-body">
                 <strong className="gaming-receipt-stat">{receipt.stat}</strong>
                 <span className="gaming-receipt-label">{receipt.label}</span>

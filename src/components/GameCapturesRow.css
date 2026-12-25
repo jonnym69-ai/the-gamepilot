@@ -28,6 +28,7 @@
 .captures-thumb {
   position: relative;
   flex: 0 0 120px;
+  width: 120px;
   padding: 0;
   border: 1px solid var(--border-color, rgba(255, 255, 255, 0.1));
   border-radius: 8px;

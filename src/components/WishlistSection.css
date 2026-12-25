@@ -23,9 +23,9 @@
   font-weight: 700;
   padding: 4px 10px;
   border-radius: 999px;
-  background: rgba(108, 140, 255, 0.16);
-  color: var(--accent, #6c8cff);
-  border: 1px solid rgba(108, 140, 255, 0.3);
+  background: color-mix(in srgb, var(--accent-color, #ff8c1a) 16%, transparent);
+  color: var(--accent-color, #ff8c1a);
+  border: 1px solid color-mix(in srgb, var(--accent-color, #ff8c1a) 30%, transparent);
 }
 .wishlist-badge--drop {
   background: rgba(34, 197, 94, 0.14);
@@ -57,7 +57,7 @@
 }
 .wishlist-search-input:focus {
   outline: none;
-  border-color: var(--accent, #6c8cff);
+  border-color: var(--accent-color, #ff8c1a);
 }
 .wishlist-search-btn,
 .wishlist-refresh-btn,
@@ -66,8 +66,8 @@
 .wishlist-launch-btn {
   padding: 8px 14px;
   border-radius: 10px;
-  border: 1px solid var(--accent, #6c8cff);
-  background: var(--accent, #6c8cff);
+  border: 1px solid var(--accent-color, #ff8c1a);
+  background: var(--accent-color, #ff8c1a);
   color: #fff;
   font-size: 0.82rem;
   font-weight: 600;
@@ -220,7 +220,7 @@
 .wishlist-price-current {
   font-size: 1rem;
   font-weight: 700;
-  color: var(--accent, #6c8cff);
+  color: var(--accent-color, #ff8c1a);
 }
 .wishlist-price-store {
   font-size: 0.75rem;
@@ -256,12 +256,12 @@
   padding: 5px 12px;
   font-size: 0.78rem;
   border-radius: 10px;
-  border: 1px solid var(--accent, #6c8cff);
-  color: var(--accent, #6c8cff);
+  border: 1px solid var(--accent-color, #ff8c1a);
+  color: var(--accent-color, #ff8c1a);
   text-decoration: none;
 }
 .wishlist-deal-link:hover {
-  background: var(--accent, #6c8cff);
+  background: var(--accent-color, #ff8c1a);
   color: #fff;
 }
 .wishlist-drop-badge {
@@ -279,6 +279,24 @@
   gap: 8px;
   flex-wrap: wrap;
   margin-top: auto;
+}
+.wishlist-card-tune {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.wishlist-top-pick {
+  flex: 0 0 auto;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent-color, #ff8c1a) 16%, transparent);
+  color: var(--accent-color, #ff8c1a);
+  border: 1px solid color-mix(in srgb, var(--accent-color, #ff8c1a) 30%, transparent);
 }
 .wishlist-threshold-label {
   display: flex;

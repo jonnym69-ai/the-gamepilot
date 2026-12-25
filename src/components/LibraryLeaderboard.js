@@ -231,6 +231,7 @@ const LibraryLeaderboard = ({ library = [], onLaunchGame }) => {
               <ol className="library-leaderboard-list">
                 {playersRows.map(({ game, globalRank, concurrent, peak }) => {
                   const { artwork, placeholder } = resolveGameArtworkBundle(game, { surface: 'portrait' });
+                  const maxConcurrent = playersRows[0]?.concurrent || 0;
                   return (
                     <li key={getCanonicalGameKey(game) || getAppId(game) || game.name}>
                       <button
@@ -253,6 +254,11 @@ const LibraryLeaderboard = ({ library = [], onLaunchGame }) => {
                             {peak ? ` · peak ${formatCount(peak)}` : ''}
                             {globalRank ? '' : ' · off the top 100'}
                           </span>
+                          {maxConcurrent > 0 && (
+                            <span className="library-leaderboard-bar" aria-hidden="true">
+                              <i style={{ width: `${Math.max(6, Math.round((concurrent / maxConcurrent) * 100))}%` }} />
+                            </span>
+                          )}
                         </span>
                         {globalRank && globalRank <= 10 && (
                           <span className="library-leaderboard-trophy">

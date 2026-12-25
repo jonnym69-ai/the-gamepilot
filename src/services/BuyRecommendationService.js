@@ -6,6 +6,7 @@ import { UserBehaviorProfile } from './UserBehaviorProfile';
 import { GameRatingService } from './GameRatingService';
 import { getFamiliarityBias } from './RecommendationWeights';
 import { GamingPersonaService } from './GamingPersonaService';
+import { formatPrice, getCurrentCurrency } from '../CurrencyConverter';
 
 const SETTINGS_KEY = 'buyRecommendationsEnabled';
 const MAX_RESULTS = 3;
@@ -197,6 +198,7 @@ class BuyRecommendationService {
     // a strong recommendation.
     const unplayedLibrary = (library || []).filter((game) => game && isGameUnplayed(game));
 
+    const displayCurrency = getCurrentCurrency();
     const entries = unowned
       .map((item) => {
         const itemGenres = resolveItemGenres(item);
@@ -353,8 +355,10 @@ class BuyRecommendationService {
         // never surfaced as a percentage.
         buyScore = Math.max(0, buyScore);
 
+        // CheapShark prices are USD; render them in the user's selected
+        // currency so reasons match the prices shown on cards and lists.
         const priceFormatted =
-          item.currentPrice?.priceFormatted || (typeof price === 'number' ? `$${price.toFixed(2)}` : null);
+          typeof price === 'number' ? formatPrice(price, displayCurrency) : item.currentPrice?.priceFormatted || null;
 
         const priceAlert = typeof price === 'number' && typeof threshold === 'number' && price <= threshold;
         const atHistoricalLow =
@@ -396,7 +400,10 @@ class BuyRecommendationService {
           atHistoricalLow && priceFormatted
             ? { primary: true, text: `It's ${priceFormatted} — the lowest price we've seen for it.` }
             : priceAlert && priceFormatted
-              ? { primary: true, text: `It's ${priceFormatted} — below your $${threshold.toFixed(2)} alert.` }
+              ? {
+                  primary: true,
+                  text: `It's ${priceFormatted} — below your ${formatPrice(threshold, displayCurrency)} alert.`,
+                }
               : null,
           matchedClusters.length > 0
             ? {
@@ -431,7 +438,9 @@ class BuyRecommendationService {
           ratedGenreMatches.length > 0
             ? { primary: false, text: `Your highest-rated games lean ${ratedGenreMatches[0]}.` }
             : null,
-          underBudget ? { primary: false, text: `Inside your $${maxPrice} budget.` } : null,
+          underBudget
+            ? { primary: false, text: `Inside your ${formatPrice(maxPrice, displayCurrency)} budget.` }
+            : null,
           item.notes ? { primary: false, text: 'You left a note on it.' } : null,
         ].filter(Boolean);
 
