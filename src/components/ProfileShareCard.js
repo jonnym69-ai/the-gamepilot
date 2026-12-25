@@ -4,6 +4,7 @@ import { resolveGameArtworkBundle } from '../services/GameArtworkService';
 import { getBlendedPlaytimeMinutes } from '../services/gameClassification';
 import { formatPlaytime } from '../utils/formatPlaytime';
 import ShowcaseService from '../services/ShowcaseService';
+import SealService from '../services/SealService';
 import { ShareCardWatermark } from './ShareCardWatermark';
 import './ProfileShareCard.css';
 
@@ -20,6 +21,7 @@ export function ProfileShareCard({ username = 'Pilot', persona = null, library =
   const evidence = Array.isArray(primary.evidence) ? primary.evidence.slice(0, 4) : [];
 
   const { games, mode } = ShowcaseService.getShowcaseGames(library);
+  const seals = React.useMemo(() => SealService.getSeals({ library }).slice(0, 5), [library]);
 
   return (
     <div
@@ -48,6 +50,15 @@ export function ProfileShareCard({ username = 'Pilot', persona = null, library =
               {evidence.map((item, index) => (
                 <span key={`evidence-${index}`} className="profile-share-card-evidence-item">
                   {item}
+                </span>
+              ))}
+            </div>
+          )}
+          {seals.length > 0 && (
+            <div className="profile-share-card-seals">
+              {seals.map((seal) => (
+                <span key={seal.id} className="profile-share-card-seal" title={seal.receipt}>
+                  {seal.label || seal.id}
                 </span>
               ))}
             </div>

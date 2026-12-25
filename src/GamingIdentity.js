@@ -209,7 +209,9 @@ export class GamingIdentity {
     // Build a concise, punchy description: persona label + roast + anchors.
     const descriptionParts = [];
     if (personaLabel) {
-      descriptionParts.push(personaLabel);
+      // Terminal punctuation so the label doesn't run straight into the roast
+      // ("The Breacher who chooses pain. 10 hours of…").
+      descriptionParts.push(`${personaLabel}.`);
     }
     if (gamingPersona?.summaryRoast) {
       descriptionParts.push(gamingPersona.summaryRoast);

@@ -1573,12 +1573,37 @@
   border-radius: 20px;
   padding: 24px 28px;
   margin-bottom: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
 }
 .dna-signature-text {
   margin: 0;
   font-size: 1.1rem;
   color: var(--text, #fff);
   font-weight: 500;
+}
+.dna-signature-copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.14));
+  background: transparent;
+  color: var(--text, #fff);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    border-color var(--transition-fast, 0.15s ease),
+    color var(--transition-fast, 0.15s ease);
+}
+.dna-signature-copy:hover {
+  border-color: var(--accent-primary, #ff6b35);
+  color: var(--accent-primary, #ff6b35);
 }
 
 /* Wide-screen two-column layout (>=1500px). Below that the wrappers are
@@ -1641,4 +1666,11 @@
     margin-top: 0;
     margin-bottom: 0;
   }
+}
+
+/* The warm amber accent makes white share-button text hard to read —
+   charcoal reads crisply on the yellow pills. */
+.profile-page .share-menu-trigger,
+.profile-page .share-menu-trigger:hover:not(:disabled) {
+  color: #141110;
 }

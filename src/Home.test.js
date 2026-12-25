@@ -130,7 +130,7 @@ test('empty libraries get scan-first onboarding, not empty recommendation stacks
   const { rerender } = setup({ library: [], onScan: scan });
   fireEvent.click(screen.getByRole('button', { name: 'Scan Local Games' }));
   expect(scan).toHaveBeenCalledTimes(1);
-  expect(screen.getByRole('heading', { name: 'Your next session starts here' })).toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: 'A private gaming historian for your PC' })).toBeInTheDocument();
   expect(screen.queryByRole('heading', { name: 'Play Next' })).not.toBeInTheDocument();
   rerender(
     <MemoryRouter>

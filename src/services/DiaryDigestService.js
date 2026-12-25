@@ -2,6 +2,7 @@ import SessionRepository, { getSessionMinutes, getSessionStartMs, getSessionTime
 import StorageService from './StorageService';
 import { isNonGameTitle } from './gameClassification';
 import { displayGameTitle } from '../utils/gameTitle';
+import { describeContest, CONTEST_DRAMA_KINDS } from '../utils/contest';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const WEEK_MS = 7 * DAY_MS;
@@ -127,7 +128,7 @@ const getGenres = (game) => {
 };
 
 /**
- * Build one digest entry's prose from its stats. Returns 1–3 sentences —
+ * Build one digest entry's prose from its stats. Returns a short paragraph —
  * every sentence is gated on a real fact, and only the most interesting
  * highlights are picked, never a full stat readout.
  */
@@ -165,9 +166,12 @@ const writeDigest = ({ kind, label, stats, isFirstEver, isPersonalBest }) => {
     );
   }
 
-  // Highlight sentences — debuts and a marathon session can coexist, but
-  // genre/evenings only fill in when neither fired. Never more than two.
+  // Highlight sentences — contest drama, debuts and a marathon session can
+  // coexist, but genre/evenings only fill in when none fired.
   const highlights = [];
+  if (stats.contest && CONTEST_DRAMA_KINDS.has(stats.contest.kind)) {
+    highlights.push(stats.contest.text);
+  }
   if (debutNames.length === 1) {
     highlights.push(`First recorded session in ${debutNames[0]}.`);
   } else if (debutNames.length > 1) {
@@ -189,9 +193,11 @@ const writeDigest = ({ kind, label, stats, isFirstEver, isPersonalBest }) => {
       highlights.push(`${countWords(daysPlayed, 'evening')} of play.`);
     }
   }
-  sentences.push(...highlights.slice(0, 2));
+  // Contest drama, debuts and a marathon session can coexist — cap at 3 so
+  // a photo finish doesn't evict the debut/longest highlights entirely.
+  sentences.push(...highlights.slice(0, 3));
 
-  return sentences.filter(Boolean).slice(0, 4);
+  return sentences.filter(Boolean).slice(0, 5);
 };
 
 /**
@@ -293,6 +299,12 @@ export const buildDigests = (history, games = []) => {
       const ranked = [...byGame.values()].sort((a, b) => b.minutes - a.minutes);
       const topGame = ranked[0] ? { ...ranked[0], displayName: metaFor(ranked[0].name).displayName } : null;
       const runnerUp = ranked[1] ? { ...ranked[1], displayName: metaFor(ranked[1].name).displayName } : null;
+      const contest = describeContest({
+        winnerName: topGame?.displayName,
+        winnerMinutes: topGame?.minutes,
+        runnerUpName: runnerUp?.displayName,
+        runnerUpMinutes: runnerUp?.minutes,
+      });
 
       // Genre lean: only when most of the period's minutes carry genre data
       // and one genre clearly dominates.
@@ -312,6 +324,7 @@ export const buildDigests = (history, games = []) => {
         daysPlayed: daySet.size,
         topGame,
         runnerUp,
+        contest,
         genreLean,
         longest: longest && longest.minutes >= 60 ? longest : null,
         debutNames: [...new Set(debuts)],
@@ -360,6 +373,8 @@ export const buildDigests = (history, games = []) => {
         isPersonalBest: digest.isPersonalBest,
         hasDebut: digest.debutNames.length > 0,
         hasLongRun: Boolean(digest.longest),
+        hasDrama: CONTEST_DRAMA_KINDS.has(digest.contest?.kind),
+        contest: digest.contest,
         sentences: writeDigest({
           kind: digest.kind,
           label,
@@ -386,7 +401,7 @@ const DiaryDigestService = {
     // Ordinary weeks/months stay in buildDigests for tests/callers that want
     // the full record, but the diary surface shouldn't narrate every period.
     return buildDigests(history, library).filter(
-      (entry) => entry.isFirstEver || entry.isPersonalBest || entry.hasDebut || entry.hasLongRun
+      (entry) => entry.isFirstEver || entry.isPersonalBest || entry.hasDebut || entry.hasLongRun || entry.hasDrama
     );
   },
   buildDigests,

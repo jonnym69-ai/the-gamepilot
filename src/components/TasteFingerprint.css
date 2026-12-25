@@ -58,7 +58,7 @@
   transition: width 0.4s ease;
 }
 .taste-fingerprint-bar--genre {
-  background: linear-gradient(90deg, #7c3aed, #a855f7);
+  background: linear-gradient(90deg, #92400e, #d97706);
 }
 .taste-fingerprint-bar--mood {
   background: linear-gradient(90deg, #ff6b35, #ffb347);

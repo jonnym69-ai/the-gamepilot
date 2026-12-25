@@ -15,6 +15,7 @@ import YearInReviewPromptCard from './YearInReviewPromptCard';
 import MonthlyRecapStrip from './MonthlyRecapStrip';
 import GamingVitalsCard from './GamingVitalsCard';
 import FirstReadCard from './FirstReadCard';
+import ChronicleTeaserCard from './ChronicleTeaserCard';
 import LiveYearCard from './LiveYearCard';
 import DeepRunCard from './DeepRunCard';
 import WhatsNewCard from './WhatsNewCard';
@@ -214,6 +215,7 @@ export default function HomeDailyOverview({
                 Explore identity <ArrowRight size={15} aria-hidden="true" />
               </Link>
             </div>
+            <ChronicleTeaserCard library={library} />
             <FirstReadCard library={library} />
             <GamingVitalsCard />
             <YearInReviewPromptCard library={library} />
@@ -229,12 +231,39 @@ export default function HomeDailyOverview({
         </>
       ) : (
         <section className="home-daily-empty">
-          <h2>Your next session starts here</h2>
-          <p>
-            Scan your games using the button above. GamePilot will suggest a game to play and spotlight something from
-            your library each day.
-          </p>
-          <p>Your gaming story grows as you record sessions. No GamePilot account needed.</p>
+          <div className="home-onboarding">
+            <p className="home-daily-eyebrow">What is GamePilot?</p>
+            <h2>A private gaming historian for your PC</h2>
+            <p className="home-onboarding-lede">
+              GamePilot reads the play sessions your games already record and turns them into something worth keeping —
+              a written biography of your gaming life, named eras, a persona with a sense of humour, and a champion for
+              every week, month and year.
+            </p>
+            <ol className="home-onboarding-steps">
+              <li>
+                <strong>Scan your games</strong>
+                <span>Steam, Epic, GOG and more — one scan builds your library.</span>
+              </li>
+              <li>
+                <strong>Just play</strong>
+                <span>Sessions track themselves in the background. No accounts, no check-ins.</span>
+              </li>
+              <li>
+                <strong>Your story writes itself</strong>
+                <span>The Chronicle, eras, personas and champions fill in as you play.</span>
+              </li>
+            </ol>
+            <p className="home-onboarding-privacy">
+              Everything stays on this machine — your history is yours alone, and you can export or wipe it any time.
+            </p>
+            <button
+              type="button"
+              className="home-onboarding-tour"
+              onClick={() => window.dispatchEvent(new CustomEvent('gamepilot:start-guided-tour'))}
+            >
+              Take the 60-second tour
+            </button>
+          </div>
         </section>
       )}
     </main>

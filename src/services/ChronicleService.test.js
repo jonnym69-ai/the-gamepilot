@@ -431,4 +431,94 @@ describe('buildChronicle', () => {
     // The pre-record event is still preserved in the facts for other surfaces.
     expect(facts.narrativeEvents.some((event) => event.type === 'completion')).toBe(true);
   });
+
+  it('narrates the month champion and its contest in the milestone paragraph', () => {
+    const champions = {
+      month: [
+        {
+          periodKey: '2026-08',
+          game: { name: 'Project Zomboid' },
+          minutes: 6120,
+          sessionCount: 11,
+          runnerUp: { name: 'Terraria', minutes: 360 },
+        },
+      ],
+      week: [],
+    };
+    const { chapters } = buildChronicle(buildSampleSessions(), [], { champions, now: at(2026, 9, 15).getTime() });
+    const august = chapters.find((chapter) => chapter.key === '2026-08');
+    const text = august.paragraphs.join(' ');
+
+    expect(text).toContain('Project Zomboid took August');
+    expect(text).toContain('ran away with it');
+  });
+
+  it('narrates the closest weekly battle when the crown was routine', () => {
+    const champions = {
+      month: [
+        {
+          periodKey: '2026-08',
+          game: { name: 'Project Zomboid' },
+          minutes: 4000,
+          sessionCount: 8,
+          runnerUp: { name: 'Terraria', minutes: 3000 },
+        },
+      ],
+      week: [
+        {
+          periodKey: '2026-08-02',
+          game: { name: 'Rust' },
+          minutes: 300,
+          runnerUp: { name: 'DayZ', minutes: 250 },
+        },
+      ],
+    };
+    const { chapters } = buildChronicle(buildSampleSessions(), [], { champions, now: at(2026, 9, 15).getTime() });
+    const august = chapters.find((chapter) => chapter.key === '2026-08');
+    const text = august.paragraphs.join(' ');
+
+    // Crown margin (1000) is a normal win → no crown contest; the photo-finish
+    // week still gets narrated.
+    expect(text).toContain("month's closest battle");
+    expect(text).toContain('week of August 2');
+    expect(text).toContain('photo finish');
+  });
+
+  it('narrates persona changes but not the baseline persona', () => {
+    const history = [
+      session('Hades', at(2026, 4, 10, 20), 120),
+      session('Hades', at(2026, 4, 20, 20), 120),
+      session('Hades', at(2026, 5, 5, 20), 120),
+    ];
+    const personaHistory = [
+      { id: 'completionist', label: 'The Completionist', since: at(2026, 4, 1, 12).getTime() },
+      { id: 'prepper', label: 'The Doomsday Prepper', since: at(2026, 4, 25, 12).getTime() },
+    ];
+    const { chapters } = buildChronicle(history, [], { personaHistory, now: at(2026, 5, 10).getTime() });
+    const may = chapters.find((chapter) => chapter.key === '2026-05');
+    const all = chapters.flatMap((chapter) => chapter.paragraphs).join(' ');
+
+    expect(all).toContain('The Doomsday Prepper took the wheel');
+    expect(all).not.toContain('The Completionist took the wheel');
+    expect(may.paragraphs.join(' ')).toContain('The Doomsday Prepper took the wheel');
+  });
+
+  it('flags a genre taste shift between months', () => {
+    const history = [session('Hades', at(2026, 4, 10, 20), 300), session('Doom Eternal', at(2026, 5, 10, 20), 300)];
+    const library = [
+      { name: 'Hades', genres: ['Action', 'Roguelike'] },
+      { name: 'Doom Eternal', genres: ['Shooter'] },
+    ];
+    const { chapters } = buildChronicle(history, library, { now: at(2026, 5, 20).getTime() });
+    const may = chapters.find((chapter) => chapter.key === '2026-05');
+    const june = chapters.find((chapter) => chapter.key === '2026-06');
+    const text = [may, june]
+      .filter(Boolean)
+      .flatMap((c) => c.paragraphs)
+      .join(' ');
+
+    expect(text).toContain('Taste turned');
+    expect(text).toMatch(/Action|Roguelike/);
+    expect(text).toContain('Shooter');
+  });
 });

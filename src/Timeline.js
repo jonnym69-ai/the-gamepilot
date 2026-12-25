@@ -4,6 +4,7 @@ import NavBar from './NavBar';
 import LazyImage from './components/LazyImage';
 import ShareMenu from './components/ShareMenu';
 import PeriodChampionService from './services/PeriodChampionService';
+import { describeContest } from './utils/contest';
 import { LocalShareService } from './services/LocalShareService';
 import { Trophy, Calendar, Clock } from 'lucide-react';
 import './Timeline.css';
@@ -617,12 +618,27 @@ function Timeline({ library = [] }) {
                           {champion.personaSnapshot?.label && (
                             <div className="timeline-cover-persona">{champion.personaSnapshot.label}</div>
                           )}
-                          {champion.runnerUp && (
-                            <div className="timeline-cover-runner">
-                              Beat {champion.runnerUp.name} by{' '}
-                              {formatChampionHours(Math.max(0, champion.minutes - champion.runnerUp.minutes))}
-                            </div>
-                          )}
+                          {(() => {
+                            const contest = describeContest({
+                              winnerName: champion.game?.name,
+                              winnerMinutes: champion.minutes,
+                              runnerUpName: champion.runnerUp?.name,
+                              runnerUpMinutes: champion.runnerUp?.minutes,
+                            });
+                            if (contest) {
+                              return (
+                                <div className={`timeline-cover-contest timeline-cover-contest--${contest.kind}`}>
+                                  {contest.text}
+                                </div>
+                              );
+                            }
+                            return champion.runnerUp ? (
+                              <div className="timeline-cover-runner">
+                                Beat {champion.runnerUp.name} by{' '}
+                                {formatChampionHours(Math.max(0, champion.minutes - champion.runnerUp.minutes))}
+                              </div>
+                            ) : null;
+                          })()}
                           <div className="timeline-card-share">
                             <ShareMenu {...shareMenuProps('champion', champion)} triggerLabel="Share pick" />
                           </div>

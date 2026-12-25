@@ -1,10 +1,11 @@
 import React from 'react';
-import { Search, Gamepad2, ArrowRight } from 'lucide-react';
+import { Search, Gamepad2, ArrowRight, BookOpen } from 'lucide-react';
 
 /**
  * EmptyLibraryState - Shown when the user has no games in their library.
- * Keeps the onboarding message aligned with GamePilot's core pitch:
- * a gaming librarian that builds a persona and recommends what to play next.
+ * First thing a new user reads, so it carries the whole pitch: GamePilot is
+ * a private gaming historian — it tracks sessions automatically and writes
+ * your biography, persona and champions. Everything stays local.
  */
 function EmptyLibraryState({ onScan, theme = 'dark', scanStatus = 'idle' }) {
   const isScanning = scanStatus === 'scanning';
@@ -16,9 +17,10 @@ function EmptyLibraryState({ onScan, theme = 'dark', scanStatus = 'idle' }) {
         <div className="empty-library-icon">
           <Gamepad2 size={40} color="#fff" />
         </div>
-        <h1>Your gaming librarian is empty</h1>
+        <h1>Your gaming historian is waiting</h1>
         <p>
-          Scan your libraries so GamePilot can build your persona, roast your habits, and recommend what to play next.
+          GamePilot reads the sessions your games already record and writes them into a biography of your gaming life —
+          eras, personas, champions and all. Scan once, then just play; the story takes care of itself.
         </p>
       </div>
 
@@ -37,6 +39,14 @@ function EmptyLibraryState({ onScan, theme = 'dark', scanStatus = 'idle' }) {
               <ArrowRight size={18} />
             </>
           )}
+        </button>
+        <button
+          type="button"
+          className="empty-library-tour-button"
+          onClick={() => window.dispatchEvent(new CustomEvent('gamepilot:start-guided-tour'))}
+        >
+          <BookOpen size={16} />
+          See what GamePilot does — 60-second tour
         </button>
       </div>
 

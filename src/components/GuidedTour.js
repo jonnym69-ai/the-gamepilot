@@ -10,7 +10,7 @@ const TOUR_STEPS = [
     selector: null,
     emoji: '🛩️',
     title: 'Welcome to GamePilot',
-    body: 'Your games have been recording your life. GamePilot reads it back — your library, sessions and biography all stay on your machine.',
+    body: 'GamePilot is a private gaming historian. Your games have been recording your life — GamePilot reads it back as a biography, a persona, and champions for every week. Everything stays on your machine.',
   },
   {
     selector: '.nav-search-pill',
@@ -51,7 +51,7 @@ const TOUR_STEPS = [
     selector: null,
     emoji: '📖',
     title: 'The Story Is the Point',
-    body: 'Every session sharpens your persona, names your eras, and writes your Chronicle. Replay this tour anytime from Settings → About & Feedback.',
+    body: 'Every session sharpens your persona, names your eras, and writes your Chronicle — complete with photo finishes and runaway champions. Replay this tour anytime from Settings → About & Feedback.',
   },
 ];
 

@@ -143,6 +143,24 @@
   border: 1px solid rgba(255, 107, 53, 0.3);
 }
 
+.profile-share-card-seals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+.profile-share-card-seal {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: #2a1a05;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: radial-gradient(circle at 32% 28%, #ffd98a 0%, #f0a93c 55%, #c47f1d 100%);
+  border: 1px solid rgba(120, 72, 10, 0.55);
+  box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.45);
+}
+
 .profile-share-card-showcase {
   margin-top: auto;
   display: flex;

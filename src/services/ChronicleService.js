@@ -10,6 +10,7 @@
 import { getSessionMinutes, getSessionStartMs, getSessionTimestampMs } from './SessionRepository';
 import { getBlendedPlaytimeMinutes, isNonGameTitle } from './gameClassification';
 import { displayGameTitle } from '../utils/gameTitle';
+import { describeContest, CONTEST_DRAMA_KINDS } from '../utils/contest';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -289,6 +290,49 @@ const buildPerMonth = (dated) => {
     });
 };
 
+// Genre taste per month: minutes per genre over sessions whose game carries
+// genre data, then flag months where the dominant genre actually changed.
+const annotateGenreShifts = (perMonth, library) => {
+  const genreByName = new Map();
+  (Array.isArray(library) ? library : []).forEach((game) => {
+    const name = normalizeName(game?.name || game?.title);
+    if (!name) return;
+    const genres = getGenres(game);
+    if (genres.length > 0) genreByName.set(name.toLowerCase(), genres);
+  });
+  if (genreByName.size === 0) return;
+
+  perMonth.forEach((month) => {
+    const minutesByGenre = new Map();
+    let covered = 0;
+    let total = 0;
+    (month.receipts || []).forEach((receipt) => {
+      total += receipt.minutes || 0;
+      const genres = genreByName.get(String(receipt.gameName || '').toLowerCase());
+      if (!genres) return;
+      covered += receipt.minutes || 0;
+      genres.forEach((genre) => {
+        minutesByGenre.set(genre, (minutesByGenre.get(genre) || 0) + (receipt.minutes || 0));
+      });
+    });
+    month.topGenre = null;
+    if (total > 0 && covered / total >= 0.5 && minutesByGenre.size > 0) {
+      const [genre, genreMinutes] = [...minutesByGenre.entries()].sort((a, b) => b[1] - a[1])[0];
+      if (genreMinutes / covered >= 0.4) month.topGenre = genre;
+    }
+  });
+
+  perMonth.forEach((month, index) => {
+    const prev = perMonth
+      .slice(0, index)
+      .reverse()
+      .find((m) => m.topGenre);
+    if (prev && month.topGenre && prev.topGenre !== month.topGenre) {
+      month.genreShift = { from: prev.topGenre, to: month.topGenre };
+    }
+  });
+};
+
 const buildImportedTotals = (library) => {
   const played = (Array.isArray(library) ? library : [])
     .filter((game) => game && !isNonGameTitle(game))
@@ -336,7 +380,7 @@ const buildImportedTotals = (library) => {
   };
 };
 
-const buildNarrativeEvents = (records, library, eraHistory) => {
+const buildNarrativeEvents = (records, library, eraHistory, personaHistory = []) => {
   const events = [];
 
   records.forEach((record) => {
@@ -385,10 +429,18 @@ const buildNarrativeEvents = (records, library, eraHistory) => {
     });
   });
 
+  // Persona flips: the first recorded persona is the baseline, not a "change",
+  // so only entries after it narrate as the player becoming someone new.
+  (Array.isArray(personaHistory) ? personaHistory : []).slice(1).forEach((persona) => {
+    const at = eventTime(persona?.since);
+    const label = String(persona?.label || '').trim();
+    if (at && label) events.push({ type: 'persona', at, label });
+  });
+
   return events.sort((a, b) => a.at - b.at);
 };
 
-const buildFacts = (records, library, eraHistory = []) => {
+const buildFacts = (records, library, eraHistory = [], personaHistory = []) => {
   const dated = records.filter((r) => r.sortMs > 0).sort((a, b) => a.sortMs - b.sortMs);
   const first = dated[0] || null;
   const last = dated[dated.length - 1] || null;
@@ -411,11 +463,12 @@ const buildFacts = (records, library, eraHistory = []) => {
     if (gap > biggestGapDays) biggestGapDays = gap;
   }
 
-  const narrativeEvents = buildNarrativeEvents(records, library, eraHistory);
+  const narrativeEvents = buildNarrativeEvents(records, library, eraHistory, personaHistory);
   const perMonth = buildPerMonth(dated).map((month) => ({
     ...month,
     events: narrativeEvents.filter((event) => monthKeyOf(event.at) === month.month),
   }));
+  annotateGenreShifts(perMonth, library);
 
   return {
     firstSession: first
@@ -592,6 +645,7 @@ const buildEventParagraph = (month, dated) => {
       const date = formatFullDate(event.at);
       if (!date) return null;
       if (event.type === 'era') return `On ${date}, ${event.name} began.`;
+      if (event.type === 'persona') return `On ${date}, ${capitalize(event.label)} took the wheel.`;
       if (event.type !== 'completion') return null;
 
       const gameKey = event.name.toLowerCase();
@@ -648,7 +702,71 @@ const chapterSubtitle = (month) => {
   return `${month.label} ${month.year} · ${range}`;
 };
 
-const buildChapters = (facts, dated, now) => {
+const formatWeekKeyLabel = (periodKey) => {
+  const [y, m, d] = String(periodKey || '')
+    .split('-')
+    .map(Number);
+  if (!y || !m || !d) return null;
+  return `${MONTH_LABELS[m - 1]} ${d}`;
+};
+
+// The month's "headline" beats that don't fit the shape/detail paragraphs:
+// the crowned champion (with its contest story), a taste shift, and the
+// closest weekly battle of the month when it isn't already the crown story.
+const buildMilestoneSentences = (month, champions = {}) => {
+  const sentences = [];
+  const monthChampion = (champions.month || []).find((c) => c?.periodKey === month.month);
+  let crownContest = null;
+
+  if (monthChampion?.game?.name) {
+    const name = displayGameTitle(monthChampion.game.name);
+    const duration = durationWords(monthChampion.minutes);
+    const sessions = countWords(monthChampion.sessionCount || 0, 'session');
+    sentences.push(`${name} took ${month.label}${duration ? ` — ${duration} across ${sessions}` : ''}.`);
+    crownContest = describeContest({
+      winnerName: name,
+      winnerMinutes: monthChampion.minutes,
+      runnerUpName: monthChampion.runnerUp?.name ? displayGameTitle(monthChampion.runnerUp.name) : null,
+      runnerUpMinutes: monthChampion.runnerUp?.minutes,
+    });
+    if (crownContest && CONTEST_DRAMA_KINDS.has(crownContest.kind)) sentences.push(crownContest.text);
+  }
+
+  if (month.genreShift) {
+    sentences.push(`Taste turned in ${month.label} — ${month.genreShift.from} gave way to ${month.genreShift.to}.`);
+  }
+
+  // Closest weekly battle inside the month — only when the crown itself
+  // didn't already tell a drama story, so chapters don't repeat themselves.
+  if (!(crownContest && CONTEST_DRAMA_KINDS.has(crownContest.kind))) {
+    let closest = null;
+    (champions.week || [])
+      .filter((c) => c?.periodKey?.startsWith(`${month.month}-`) && c?.game?.name)
+      .forEach((c) => {
+        const contest = describeContest({
+          winnerName: c.game.name,
+          winnerMinutes: c.minutes,
+          runnerUpName: c.runnerUp?.name,
+          runnerUpMinutes: c.runnerUp?.minutes,
+        });
+        if (!contest || !['photo', 'deadheat'].includes(contest.kind)) return;
+        const margin = (c.minutes || 0) - (c.runnerUp?.minutes || 0);
+        if (!closest || margin < closest.margin) {
+          closest = { contest, margin, periodKey: c.periodKey };
+        }
+      });
+    if (closest) {
+      const weekLabel = formatWeekKeyLabel(closest.periodKey);
+      sentences.push(
+        `The month's closest battle${weekLabel ? ` came in the week of ${weekLabel}` : ''} — ${closest.contest.text}`
+      );
+    }
+  }
+
+  return sentences;
+};
+
+const buildChapters = (facts, dated, now, options = {}) => {
   const months = facts.perMonth;
   if (!months.length) return [];
 
@@ -751,6 +869,9 @@ const buildChapters = (facts, dated, now) => {
     }
     if (details.length > 0) paragraphs.push(details.slice(0, 4).join(' '));
 
+    const milestones = buildMilestoneSentences(month, options.champions);
+    if (milestones.length > 0) paragraphs.push(milestones.slice(0, 3).join(' '));
+
     if (isCurrent) {
       paragraphs.push('This chapter is still being written.');
     }
@@ -783,10 +904,10 @@ export const buildChronicle = (sessions, library, options = {}) => {
     .filter((entry) => entry && typeof entry === 'object')
     .map(toRecord);
 
-  const facts = buildFacts(records, library, options.eraHistory);
+  const facts = buildFacts(records, library, options.eraHistory, options.personaHistory);
   const dated = records.filter((r) => r.sortMs > 0).sort((a, b) => a.sortMs - b.sortMs);
   const prologue = buildPrologue(facts.importedTotals);
-  const chapters = dated.length === 0 ? [] : buildChapters(facts, dated, eventTime(options.now) || Date.now());
+  const chapters = dated.length === 0 ? [] : buildChapters(facts, dated, eventTime(options.now) || Date.now(), options);
 
   return {
     generatedAt: new Date().toISOString(),

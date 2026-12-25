@@ -16,6 +16,7 @@ import {
   Flame,
   Target,
   Award,
+  Copy,
 } from 'lucide-react';
 import './Profile.css';
 import { useToast } from './components/Toast';
@@ -38,6 +39,7 @@ import { IdentityShareCard, IDENTITY_SHARE_CARD_SIZE_PX } from './components/Ide
 import { StoryShareCard, STORY_SHARE_CARD_SIZE_PX } from './components/StoryShareCard';
 import { ProfileShareCard, PROFILE_SHARE_CARD_SIZE_PX } from './components/ProfileShareCard';
 import GamingStoryPanel from './components/GamingStoryPanel';
+import ProfileSeals from './components/ProfileSeals';
 import TasteFingerprint from './components/TasteFingerprint';
 import { GamingStoryService } from './services/GamingStoryService';
 import { YearInReviewService } from './services/YearInReviewService';
@@ -702,6 +704,22 @@ const Profile = ({ theme, library = [] }) => {
     },
     [buildIdentityArcCaption, success, error]
   );
+
+  const signatureText = gamingIdentity?.identity?.signature
+    ? gamingIdentity.identity.signature
+    : gamingIdentity
+      ? `${gamingIdentity.title || 'Gamer'} • Level ${gamingIdentity.level || 1} • ${gamingIdentity.identity.favoriteMood || 'Curious'} • ${gamingIdentity.identity.favoriteGenre || 'Explorer'}`
+      : '';
+
+  const handleCopySignature = useCallback(async () => {
+    if (!signatureText) return;
+    const copied = await LocalShareService.copyTextToClipboard(signatureText);
+    if (copied) {
+      success('Signature copied to clipboard.');
+    } else {
+      error('Could not copy signature.');
+    }
+  }, [signatureText, success, error]);
 
   const handleShareIdentityArcToChannel = useCallback(
     async (channel, text = null) => {
@@ -1560,6 +1578,7 @@ const Profile = ({ theme, library = [] }) => {
                           )}
                         </div>
                       )}
+                      <ProfileSeals library={safeLibrary} />
                     </div>
 
                     <div className="profile-display-secondary">
@@ -1924,6 +1943,10 @@ const Profile = ({ theme, library = [] }) => {
                     {gamingIdentity.identity.signature ||
                       `${gamingIdentity.title || 'Gamer'} • Level ${gamingIdentity.level || 1} • ${gamingIdentity.identity.favoriteMood || 'Curious'} • ${gamingIdentity.identity.favoriteGenre || 'Explorer'}`}
                   </p>
+                  <button type="button" className="dna-signature-copy" onClick={handleCopySignature}>
+                    <Copy size={14} />
+                    Copy signature
+                  </button>
                 </div>
               </CollapsibleSection>
             )}

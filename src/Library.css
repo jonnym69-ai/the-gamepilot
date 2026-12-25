@@ -49,6 +49,29 @@
   max-width: 520px;
   margin: 0 auto 48px;
 }
+.empty-library-tour-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  margin-top: 14px;
+  padding: 12px 20px;
+  border-radius: 14px;
+  background: transparent;
+  color: var(--text, #f8fafc);
+  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.14));
+  font-weight: 600;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition:
+    border-color var(--transition-fast, 0.15s ease),
+    color var(--transition-fast, 0.15s ease);
+}
+.empty-library-tour-button:hover {
+  border-color: var(--accent-primary, #ff6b35);
+  color: var(--accent-primary, #ff6b35);
+}
 .empty-library-scan-button {
   width: 100%;
   display: inline-flex;

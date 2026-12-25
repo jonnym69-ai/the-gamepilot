@@ -99,7 +99,39 @@ describe('DiaryDigestService.buildDigests', () => {
     expect(currentMonth).toBeTruthy();
   });
 
-  test('never emits more than three sentences per entry', () => {
+  test('surfaces photo-finish and runaway contests as drama', () => {
+    const photoWeek = mondayAt(3);
+    const runawayWeek = mondayAt(2);
+    const history = [
+      entry('Rust', 300, photoWeek),
+      entry('Project Zomboid', 250, photoWeek + DAY),
+      entry('Elden Ring', 400, runawayWeek),
+      entry('Celeste', 60, runawayWeek + DAY),
+    ];
+    const digests = buildDigests(history, []);
+    const photo = weeksOf(digests).find((d) => d.contest?.kind === 'photo');
+    const runaway = weeksOf(digests).find((d) => d.contest?.kind === 'runaway');
+
+    expect(photo).toBeTruthy();
+    expect(photo.hasDrama).toBe(true);
+    expect(textOf(photo)).toContain('photo finish');
+
+    expect(runaway).toBeTruthy();
+    expect(runaway.hasDrama).toBe(true);
+    expect(textOf(runaway)).toContain('ran away with it');
+  });
+
+  test('does not narrate an ordinary contested win', () => {
+    const base = mondayAt(2);
+    const history = [entry('A', 300, base), entry('B', 150, base + DAY)];
+    const digests = buildDigests(history, []);
+    const week = weeksOf(digests)[0];
+    expect(week.contest).toBeNull();
+    expect(week.hasDrama).toBe(false);
+    expect(textOf(week)).not.toMatch(/photo finish|ran away|dead heat/);
+  });
+
+  test('never emits more than five sentences per entry', () => {
     const base = mondayAt(1);
     const history = [
       entry('Hades', 200, base),
@@ -110,7 +142,7 @@ describe('DiaryDigestService.buildDigests', () => {
     ];
     const digests = buildDigests(history, []);
     digests.forEach((digest) => {
-      expect(digest.sentences.length).toBeLessThanOrEqual(4);
+      expect(digest.sentences.length).toBeLessThanOrEqual(5);
       expect(digest.sentences.length).toBeGreaterThan(0);
     });
   });

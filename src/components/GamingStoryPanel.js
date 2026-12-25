@@ -30,7 +30,19 @@ function GamingStoryPanel({ story }) {
   const isDigest = story.chapter === 'digest';
   const isQuiet = story.chapter === 'quiet' || story.isQuiet;
   const safeTopGames = Array.isArray(topGames) ? topGames : [];
-  const safeGenreFingerprint = Array.isArray(genreFingerprint) ? genreFingerprint : [];
+  // Genre labels arrive from mixed sources with inconsistent casing
+  // ('action' vs 'Action') — dedupe case-insensitively so pills don't repeat.
+  const safeGenreFingerprint = (() => {
+    const seen = new Set();
+    return (Array.isArray(genreFingerprint) ? genreFingerprint : []).filter((entry) => {
+      const key = String(entry?.genre || '')
+        .trim()
+        .toLowerCase();
+      if (!key || seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+  })();
   const safeMoodFingerprint = Array.isArray(moodFingerprint) ? moodFingerprint : [];
   const safeTasteClusters = Array.isArray(tasteClusters) ? tasteClusters : [];
   const coverGames = safeTopGames.filter((game) => game && game.coverUrl).slice(0, 3);

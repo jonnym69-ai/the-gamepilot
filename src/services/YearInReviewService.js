@@ -454,7 +454,7 @@ const buildBlendedPersonaIdentity = ({ dominantMood, dominantGenre, preferredSes
 
   return {
     label,
-    description: `${descriptionParts.join('. ')}.`,
+    description: `${descriptionParts.map((part) => part.charAt(0).toUpperCase() + part.slice(1)).join('. ')}.`,
   };
 };
 

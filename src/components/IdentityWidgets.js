@@ -9,8 +9,9 @@ import { resolveGameArtworkBundle } from '../services/GameArtworkService';
 import { isGameUnplayed } from '../services/RecommendationEngine';
 import { getBlendedPlaytimeMinutes } from '../services/gameClassification';
 import { collapseDoubledArticle } from '../utils/gameTitle';
+import { describeContest } from '../utils/contest';
 import SessionRepository from '../services/SessionRepository';
-import PeriodChampionService from '../services/PeriodChampionService';
+import PeriodChampionService, { findLibraryGame } from '../services/PeriodChampionService';
 import { LocalShareService } from '../services/LocalShareService';
 import { ProfileService } from '../services/ProfileService';
 import ShareMenu from './ShareMenu';
@@ -635,6 +636,17 @@ export function CurrentChampionCard({ library = [] }) {
   const personaLabel = weekChampion.personaSnapshot?.label || null;
   const roastLine = weekChampion.personaSnapshot?.roastLine || null;
   const runnerUp = weekChampion.runnerUp;
+  const contest = describeContest({
+    winnerName: weekChampion.game?.name,
+    winnerMinutes: weekChampion.minutes,
+    runnerUpName: runnerUp?.name,
+    runnerUpMinutes: runnerUp?.minutes,
+  });
+  const runnerUpGame = runnerUp ? findLibraryGame(library, runnerUp.name) : null;
+  const runnerUpArt = runnerUpGame
+    ? resolveGameArtworkBundle(runnerUpGame, { surface: 'portrait', fallbackSurface: 'library_card' })
+    : null;
+  const rivalMarginMinutes = runnerUp ? Math.max(0, weekChampion.minutes - runnerUp.minutes) : 0;
   const isLive = !weekChampion.lockedAt;
 
   return (
@@ -740,13 +752,48 @@ export function CurrentChampionCard({ library = [] }) {
             </div>
             {personaLabel && <div className="champion-persona-label">{collapseDoubledArticle(personaLabel)}</div>}
             {roastLine && <p className="champion-roast">{collapseDoubledArticle(roastLine)}</p>}
-            {runnerUp && (
-              <div className="champion-runner-up">
-                Runner-up: {runnerUp.name} ({formatChampionHours(runnerUp.minutes)})
+            {contest ? (
+              <div className={`champion-runner-up champion-contest champion-contest--${contest.kind}`}>
+                {contest.text}
               </div>
+            ) : (
+              runnerUp && (
+                <div className="champion-runner-up">
+                  Runner-up: {runnerUp.name} ({formatChampionHours(runnerUp.minutes)})
+                </div>
+              )
             )}
           </div>
         </div>
+        {runnerUp && (
+          <div className="champion-rival">
+            <span className="champion-rival-tag">Also in the race</span>
+            <div className="champion-rival-card">
+              {runnerUpArt?.artwork ? (
+                <LazyImage
+                  src={runnerUpArt.artwork}
+                  alt={`${runnerUp.name} cover`}
+                  fallbackSrc={runnerUpArt.fallbackSrc}
+                  placeholder={runnerUpArt.placeholder}
+                  gameName={runnerUp.name}
+                  platform={runnerUpGame?.platform}
+                  className="champion-rival-img"
+                />
+              ) : (
+                <div className="champion-rival-img champion-rival-img--empty">
+                  {runnerUp.name?.charAt(0)?.toUpperCase() || '?'}
+                </div>
+              )}
+              <div className="champion-rival-meta">
+                <span className="champion-rival-name">{runnerUp.name}</span>
+                <span className="champion-rival-hours">{formatChampionHours(runnerUp.minutes)}</span>
+              </div>
+              {rivalMarginMinutes > 0 && (
+                <span className="champion-rival-margin">lost by {formatDuration(rivalMarginMinutes)}</span>
+              )}
+            </div>
+          </div>
+        )}
         {lastMonthChampion && (
           <div className="champion-card-secondary">
             {lastMonthChampion.game?.portrait && (

@@ -3,6 +3,8 @@ import { BookOpen, ChevronDown, ChevronLeft, ChevronRight, Download, Feather, Sc
 import SessionRepository from '../services/SessionRepository';
 import { buildChronicle } from '../services/ChronicleService';
 import CurrentEraService from '../services/CurrentEraService';
+import PeriodChampionService from '../services/PeriodChampionService';
+import PersonaHistoryService from '../services/PersonaHistoryService';
 import GamingPersonaService from '../services/GamingPersonaService';
 import GameCapturesService from '../services/GameCapturesService';
 import { LocalShareService } from '../services/LocalShareService';
@@ -344,7 +346,12 @@ const ChronicleCard = ({ library = [], username = '' }) => {
   const chronicle = useMemo(() => {
     try {
       const eraHistory = CurrentEraService.getCurrentEra()?.history || [];
-      return buildChronicle(sessions, library, { eraHistory });
+      const champions = {
+        month: PeriodChampionService.getLockedChampions('month', { library }),
+        week: PeriodChampionService.getLockedChampions('week', { library }),
+      };
+      const personaHistory = PersonaHistoryService.getHistory();
+      return buildChronicle(sessions, library, { eraHistory, champions, personaHistory });
     } catch {
       return null;
     }
