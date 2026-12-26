@@ -41,12 +41,14 @@ export const describeContest = ({ winnerName, winnerMinutes, runnerUpName, runne
     return {
       kind: 'photo',
       text: `${winner} edged out ${challenger} by ${formatPlaytimeHours(margin)} — a photo finish.`,
+      marginLabel: formatPlaytimeHours(margin),
     };
   }
   if (minutes >= rivalMinutes * RUNAWAY_RATIO && margin >= RUNAWAY_MIN_MARGIN_MINUTES) {
     return {
       kind: 'runaway',
       text: `${winner} ran away with it — ${formatPlaytimeHours(margin)} clear of ${challenger}.`,
+      marginLabel: formatPlaytimeHours(margin),
     };
   }
   return null;

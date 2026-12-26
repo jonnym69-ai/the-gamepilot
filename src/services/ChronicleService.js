@@ -720,16 +720,43 @@ const buildMilestoneSentences = (month, champions = {}) => {
 
   if (monthChampion?.game?.name) {
     const name = displayGameTitle(monthChampion.game.name);
-    const duration = durationWords(monthChampion.minutes);
-    const sessions = countWords(monthChampion.sessionCount || 0, 'session');
-    sentences.push(`${name} took ${month.label}${duration ? ` — ${duration} across ${sessions}` : ''}.`);
+    const challenger = monthChampion.runnerUp?.name ? displayGameTitle(monthChampion.runnerUp.name) : null;
     crownContest = describeContest({
       winnerName: name,
       winnerMinutes: monthChampion.minutes,
-      runnerUpName: monthChampion.runnerUp?.name ? displayGameTitle(monthChampion.runnerUp.name) : null,
+      runnerUpName: challenger,
       runnerUpMinutes: monthChampion.runnerUp?.minutes,
     });
-    if (crownContest && CONTEST_DRAMA_KINDS.has(crownContest.kind)) sentences.push(crownContest.text);
+
+    // The shape/detail paragraphs already narrate the month's totals, so the
+    // crown only restates hours and sessions when the champion isn't the
+    // month's dominant game (i.e. the numbers would be new information).
+    const isDominant =
+      month.dominantGame?.name &&
+      String(month.dominantGame.name).toLowerCase() === String(monthChampion.game.name).toLowerCase();
+    // A single-game month was already crowned by the shape sentence ("belonged
+    // entirely to X") — a crown line would just repeat the name.
+    const crownAlreadyTold = isDominant && month.isSingleGame;
+    const duration = isDominant ? null : durationWords(monthChampion.minutes);
+    const sessions = isDominant ? null : countWords(monthChampion.sessionCount || 0, 'session');
+    const crown = `${name} took ${month.label}${duration ? ` — ${duration} across ${sessions}` : ''}`;
+
+    // Fold a drama contest into the crown sentence itself — "X took August
+    // and ran away with it — 17h clear of Y" — instead of naming the winner
+    // twice in a row.
+    if (!crownAlreadyTold) {
+      if (crownContest && CONTEST_DRAMA_KINDS.has(crownContest.kind)) {
+        if (crownContest.kind === 'runaway') {
+          sentences.push(`${crown} and ran away with it — ${crownContest.marginLabel} clear of ${challenger}.`);
+        } else if (crownContest.kind === 'photo') {
+          sentences.push(`${crown}, edging out ${challenger} by ${crownContest.marginLabel} — a photo finish.`);
+        } else {
+          sentences.push(`${crown} in a dead heat with ${challenger}.`);
+        }
+      } else {
+        sentences.push(`${crown}.`);
+      }
+    }
   }
 
   if (month.genreShift) {

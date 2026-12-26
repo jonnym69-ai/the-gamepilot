@@ -521,4 +521,57 @@ describe('buildChronicle', () => {
     expect(text).toMatch(/Action|Roguelike/);
     expect(text).toContain('Shooter');
   });
+
+  it('does not restate month totals the shape sentence already told', () => {
+    const champions = {
+      month: [
+        {
+          periodKey: '2026-08',
+          game: { name: 'Project Zomboid' },
+          minutes: 6780,
+          sessionCount: 13,
+          runnerUp: { name: 'Terraria', minutes: 360 },
+        },
+      ],
+      week: [],
+    };
+    const { chapters } = buildChronicle(buildSampleSessions(), [], {
+      champions,
+      now: at(2026, 9, 15).getTime(),
+    });
+    const august = chapters.find((chapter) => chapter.key === '2026-08');
+    const milestone = august.paragraphs[august.paragraphs.length - 1];
+
+    // Zomboid is August's dominant game, so the crown names it without
+    // repeating "102 hours across eleven sessions" from the shape paragraph.
+    expect(milestone).toContain('Project Zomboid took August');
+    expect(milestone).not.toContain('6780');
+    expect(milestone).not.toContain('102 hours');
+  });
+
+  it('skips the crown line entirely for a single-game month', () => {
+    const champions = {
+      month: [
+        {
+          periodKey: '2026-09',
+          game: { name: 'Project Zomboid' },
+          minutes: 8340,
+          sessionCount: 15,
+          runnerUp: null,
+        },
+      ],
+      week: [],
+    };
+    const { chapters } = buildChronicle(buildSampleSessions(), [], {
+      champions,
+      now: at(2026, 9, 15).getTime(),
+    });
+    const september = chapters.find((chapter) => chapter.key === '2026-09');
+    const text = september.paragraphs.join(' ');
+
+    // "belonged entirely to Project Zomboid" already crowned September —
+    // no second "Project Zomboid took September" line.
+    expect(text).not.toContain('took September');
+    expect(text.match(/Project Zomboid/g)?.length).toBeLessThanOrEqual(2);
+  });
 });
