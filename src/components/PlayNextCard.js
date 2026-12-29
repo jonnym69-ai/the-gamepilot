@@ -1,6 +1,8 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Play, Shuffle } from 'lucide-react';
 import LazyImage from './LazyImage';
+import { CaptureThumb } from './GameCapturesRow';
+import GameCapturesService from '../services/GameCapturesService';
 import { resolveGameArtworkBundle } from '../services/GameArtworkService';
 import PlayNextService from '../services/PlayNextService';
 import './PlayNextCard.css';
@@ -29,13 +31,31 @@ export default function PlayNextCard({ library, onLaunchGame, emptyFallback = nu
     }
   }, [library]);
 
-  if (!suggestion?.primary?.game) return emptyFallback;
+  const choices = suggestion?.primary?.game ? [suggestion.primary, ...(suggestion.alternates || [])] : [];
+  const current = choices.length ? choices[pickOffset % choices.length] : null;
+  const gameName = current?.game?.name || current?.game?.title || '';
 
-  const choices = [suggestion.primary, ...(suggestion.alternates || [])];
-  const current = choices[pickOffset % choices.length];
+  // "Where you left off" — the newest captures attributed to this game
+  // (end-of-session frames plus the user's own Game Bar/Steam shots).
+  const [lastSeen, setLastSeen] = useState([]);
+  useEffect(() => {
+    let cancelled = false;
+    setLastSeen([]);
+    if (!gameName) return undefined;
+    GameCapturesService.getForGame(gameName, { library })
+      .then((captures) => {
+        if (!cancelled) setLastSeen((captures || []).slice(0, 3));
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [gameName, library]);
+
+  if (!current) return emptyFallback;
+
   const isResume = suggestion.mode === 'resume' && pickOffset === 0;
   const { game } = current;
-  const gameName = game.name || game.title || 'Unknown game';
   const {
     artwork,
     fallbackSrc: artworkFallback,
@@ -65,6 +85,19 @@ export default function PlayNextCard({ library, onLaunchGame, emptyFallback = nu
           {current.detail ? ` · ${current.detail}` : ''}
         </span>
         {current.note && <span className="play-next-note">“{current.note}”</span>}
+        {lastSeen.length > 0 && (
+          <span className="play-next-lastseen">
+            <span className="play-next-lastseen-label">
+              Last seen{' '}
+              {new Date(lastSeen[0].capturedAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}
+            </span>
+            <span className="play-next-lastseen-strip">
+              {lastSeen.map((capture) => (
+                <CaptureThumb key={capture.filePath} capture={capture} badge="" />
+              ))}
+            </span>
+          </span>
+        )}
       </div>
       <div className="play-next-actions">
         <button type="button" className="play-next-play" onClick={() => onLaunchGame?.(game)}>

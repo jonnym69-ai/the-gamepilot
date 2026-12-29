@@ -71,6 +71,27 @@
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
+.play-next-lastseen {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 4px;
+}
+.play-next-lastseen-label {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted, #8b919f);
+}
+.play-next-lastseen-strip {
+  display: flex;
+  gap: 6px;
+}
+.play-next-lastseen-strip .captures-thumb {
+  flex: 0 0 88px;
+  width: 88px;
+}
 .play-next-alternates {
   flex-basis: 100%;
   display: flex;
