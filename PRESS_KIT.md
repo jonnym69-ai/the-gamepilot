@@ -35,23 +35,3 @@ your machine. Your history is yours — exportable, wipeable, private.
 GamePilot isn't trying to replace your launcher. It needs Steam, Epic, GOG,
 and everyone else to succeed — it's the layer that makes all of them make
 sense. For gamers, not corporations.
-
-## For the video (30-second script)
-
-1. **Hook (0–5s):** "Every launcher opens to a store. This one opens to your
-   life." — cut to Chronicle cover, chapter banner, drop cap.
-2. **The reveal (5–15s):** scroll the Chronicle — era names, month champion,
-   "won by 43 minutes" contest line. "It reads the sessions your games already
-   record and writes your biography."
-3. **The features (15–25s):** quick cuts — auto diary entry, persona roast,
-   Play Next card, wishlist price alert, player count.
-4. **The stance (25–30s):** "Local-first. No telemetry. It tracks your gaming
-   life — it doesn't sell you anything. GamePilot."
-
-## Key screenshots to capture
-
-- Chronicle chapter with milestone sentences (champion + contest drama)
-- Champion card with the "also in the race" runner-up strip
-- Profile with earned seals
-- Today view with the Chronicle teaser card
-- Wishlist price alert tied to a Steam wishlist item
