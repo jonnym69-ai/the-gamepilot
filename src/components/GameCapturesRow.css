@@ -178,6 +178,14 @@
   font-size: 0.72rem;
   color: var(--text-muted, #8b919f);
 }
+.capture-preview-source {
+  margin: 4px 0 0;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--accent-color, #ff8c1a);
+}
 .capture-preview-actions {
   display: flex;
   flex-wrap: wrap;

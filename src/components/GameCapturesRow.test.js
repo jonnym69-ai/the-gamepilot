@@ -92,3 +92,25 @@ test('shows unmatched recorder captures in their own strip', async () => {
   expect(await screen.findByText(/From your recorders — unmatched \(1\)/)).toBeInTheDocument();
   expect(screen.queryByText(/Review unmatched screenshots/)).not.toBeInTheDocument();
 });
+
+test('labels auto frames and lets the user hide one from GamePilot', async () => {
+  const autoCapture = {
+    ...capture,
+    name: 'Project Zomboid 2026-11-08 12-36-21.jpg',
+    filePath: 'C:\\GamePilot\\session-captures\\Project Zomboid\\Project Zomboid 2026-11-08 12-36-21.jpg',
+    source: 'gamepilot-auto',
+    titleHint: 'Project Zomboid',
+  };
+  GameCapturesService.getAttribution
+    .mockResolvedValueOnce({ byGame: new Map([['Project Zomboid', [autoCapture]]]), unattributed: [] })
+    .mockResolvedValueOnce({ byGame: new Map(), unattributed: [], hidden: [autoCapture] });
+  GameCapturesService.hide.mockReturnValue(true);
+
+  render(<GameCapturesRow gameName="Project Zomboid" library={[{ name: 'Project Zomboid' }]} />);
+
+  expect(await screen.findByText('auto')).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: /Preview Project Zomboid 2026-11-08 12-36-21\.jpg/ }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Hide from GamePilot' }));
+
+  expect(GameCapturesService.hide).toHaveBeenCalledWith(autoCapture);
+});

@@ -52,7 +52,6 @@ export default function RecentCapturesStrip({ library = [] }) {
             <CaptureThumb
               capture={capture}
               actionLabel={`Open ${capture.kind} capture ${capture.name} — ${gameName}`}
-              badge={capture.kind === 'video' ? 'clip' : ''}
             />
             <figcaption className="recent-captures-game">{gameName}</figcaption>
           </figure>

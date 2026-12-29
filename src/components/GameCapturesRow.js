@@ -11,6 +11,8 @@ import './GameCapturesRow.css';
 export const CaptureThumb = ({ capture, onClick, actionLabel, badge }) => {
   const [thumb, setThumb] = useState(capture.kind === 'image' ? capture.fileUrl : null);
   const [thumbTried, setThumbTried] = useState(capture.kind === 'image');
+  const autoBadge = capture.source === 'gamepilot-auto' ? 'auto' : '';
+  const defaultBadge = capture.kind === 'video' ? 'clip' : '';
 
   useEffect(() => {
     let cancelled = false;
@@ -44,15 +46,22 @@ export const CaptureThumb = ({ capture, onClick, actionLabel, badge }) => {
         {new Date(capture.capturedAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}
       </span>
       <span className="captures-thumb-badge" aria-hidden="true">
-        {badge !== undefined ? badge : actionLabel ? 'assign' : capture.kind === 'video' ? 'clip' : ''}
+        {badge !== undefined ? badge : autoBadge || (actionLabel ? 'assign' : defaultBadge)}
       </span>
     </button>
   );
 };
 
+const captureSourceLabel = (capture) => {
+  if (capture?.source === 'gamepilot-auto') return 'Auto frame — saved when the session ended';
+  if (capture?.source === 'steam') return 'Steam screenshot';
+  if (capture?.source === 'windows-screenshots') return 'Windows screenshot';
+  return 'Recorder capture';
+};
+
 // Full-size look before assigning/unlinking — stops misclicks turning into
 // wrong-game links, and is the manage surface for fixing them when they do.
-const CapturePreview = ({ capture, linked, gameName, onClose, onAssign, onDismiss }) => {
+const CapturePreview = ({ capture, linked, gameName, onClose, onAssign, onDismiss, onHide }) => {
   useEffect(() => {
     const onKey = (event) => {
       if (event.key === 'Escape') onClose();
@@ -60,6 +69,8 @@ const CapturePreview = ({ capture, linked, gameName, onClose, onAssign, onDismis
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
+
+  const sourceLabel = captureSourceLabel(capture);
 
   return (
     <div className="capture-preview-overlay" role="presentation" onClick={onClose}>
@@ -78,6 +89,7 @@ const CapturePreview = ({ capture, linked, gameName, onClose, onAssign, onDismis
         <div className="capture-preview-meta">
           <p className="capture-preview-name">{capture.titleHint || capture.name}</p>
           <p className="capture-preview-date">{new Date(capture.capturedAt).toLocaleString()}</p>
+          <p className="capture-preview-source">{sourceLabel}</p>
         </div>
         <div className="capture-preview-actions">
           {linked ? (
@@ -91,6 +103,16 @@ const CapturePreview = ({ capture, linked, gameName, onClose, onAssign, onDismis
           ) : (
             <button type="button" className="capture-preview-btn" onClick={() => onAssign(capture)}>
               Assign to {gameName}
+            </button>
+          )}
+          {onHide && (
+            <button
+              type="button"
+              className="capture-preview-btn"
+              onClick={() => onHide(capture)}
+              title="Keep the file on disk, but hide it from GamePilot"
+            >
+              Hide from GamePilot
             </button>
           )}
           <button type="button" className="capture-preview-btn" onClick={() => GameCapturesService.open(capture)}>
@@ -132,6 +154,7 @@ export default function GameCapturesRow({ gameName, library = [] }) {
   useEffect(() => {
     setLoaded(false);
     setReviewLimit(24);
+    setAssignedMessage('');
     load().catch(() => setLoaded(true));
   }, [load]);
 
@@ -139,7 +162,11 @@ export default function GameCapturesRow({ gameName, library = [] }) {
     ? unmatchedShots.filter((capture) => GameCapturesService.withinSessionWindow(capture, sessions))
     : unmatchedShots;
 
-  if (!gameName || !loaded || (captures.length === 0 && unmatchedRecorder.length === 0 && unmatchedShots.length === 0))
+  if (
+    !gameName ||
+    !loaded ||
+    (captures.length === 0 && unmatchedRecorder.length === 0 && unmatchedShots.length === 0 && !assignedMessage)
+  )
     return null;
 
   const assign = (capture) => {
@@ -153,6 +180,13 @@ export default function GameCapturesRow({ gameName, library = [] }) {
     GameCapturesService.dismiss(capture, gameName);
     setPreview(null);
     setAssignedMessage(`Removed from ${gameName}.`);
+    load();
+  };
+
+  const hide = (capture) => {
+    GameCapturesService.hide(capture);
+    setPreview(null);
+    setAssignedMessage('Hidden from GamePilot — the file stays on disk.');
     load();
   };
 
@@ -171,7 +205,6 @@ export default function GameCapturesRow({ gameName, library = [] }) {
                 capture={capture}
                 onClick={(item) => setPreview({ capture: item, linked: true })}
                 actionLabel={`Preview ${capture.name} — linked to ${gameName}`}
-                badge={capture.kind === 'video' ? 'clip' : ''}
               />
             ))}
           </ScrollStrip>
@@ -237,9 +270,10 @@ export default function GameCapturesRow({ gameName, library = [] }) {
               Show more screenshots
             </button>
           )}
-          {assignedMessage && <p className="captures-review-assigned">{assignedMessage}</p>}
         </details>
       )}
+
+      {assignedMessage && <p className="captures-review-assigned">{assignedMessage}</p>}
 
       {preview && (
         <CapturePreview
@@ -249,6 +283,7 @@ export default function GameCapturesRow({ gameName, library = [] }) {
           onClose={() => setPreview(null)}
           onAssign={assign}
           onDismiss={dismiss}
+          onHide={hide}
         />
       )}
     </div>

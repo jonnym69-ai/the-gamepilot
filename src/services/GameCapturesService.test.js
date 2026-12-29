@@ -198,4 +198,51 @@ describe('GameCapturesService attribution', () => {
     expect(byGame.size).toBe(0);
     expect(unattributed).toEqual([cap]);
   });
+
+  it('sets hidden captures aside instead of attributing them', () => {
+    const cap = capture('Grand Theft Auto V Enhanced 2026-11-13 22-45-12.mp4', {
+      titleHint: 'Grand Theft Auto V Enhanced',
+      capturedAt: Date.now(),
+    });
+    GameCapturesService.hide(cap);
+
+    const { byGame, unattributed, hidden } = GameCapturesService.attribute([cap], library, []);
+    expect(byGame.size).toBe(0);
+    expect(unattributed).toEqual([]);
+    expect(hidden).toEqual([cap]);
+    expect(GameCapturesService.isHidden(cap)).toBe(true);
+  });
+
+  it('unhide restores attribution and unhideAll clears the hidden set', () => {
+    const cap = capture('clip.mp4', { titleHint: 'Project Zomboid', capturedAt: Date.now() });
+    GameCapturesService.hide(cap);
+    expect(GameCapturesService.attribute([cap], library, []).byGame.size).toBe(0);
+
+    GameCapturesService.unhide(cap);
+    expect(GameCapturesService.attribute([cap], library, []).byGame.get('Project Zomboid')).toEqual([cap]);
+
+    GameCapturesService.hide(cap);
+    GameCapturesService.unhideAll();
+    expect(GameCapturesService.getHidden()).toEqual({});
+    expect(GameCapturesService.attribute([cap], library, []).byGame.get('Project Zomboid')).toEqual([cap]);
+  });
+
+  it('getHiddenCaptures returns hidden files from the capture index', async () => {
+    const hiddenCap = capture('hidden.png', { capturedAt: Date.now(), kind: 'image' });
+    const visibleCap = capture('visible.png', { capturedAt: Date.now(), kind: 'image' });
+    GameCapturesService.cache = null;
+    GameCapturesService.cacheAt = 0;
+    window.electronAPI = {
+      listGameCaptures: jest.fn().mockResolvedValue({ ok: true, captures: [hiddenCap, visibleCap] }),
+    };
+    GameCapturesService.hide(hiddenCap);
+
+    try {
+      await expect(GameCapturesService.getHiddenCaptures()).resolves.toEqual([hiddenCap]);
+    } finally {
+      delete window.electronAPI;
+      GameCapturesService.cache = null;
+      GameCapturesService.cacheAt = 0;
+    }
+  });
 });

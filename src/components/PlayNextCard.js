@@ -93,7 +93,7 @@ export default function PlayNextCard({ library, onLaunchGame, emptyFallback = nu
             </span>
             <span className="play-next-lastseen-strip">
               {lastSeen.map((capture) => (
-                <CaptureThumb key={capture.filePath} capture={capture} badge="" />
+                <CaptureThumb key={capture.filePath} capture={capture} />
               ))}
             </span>
           </span>

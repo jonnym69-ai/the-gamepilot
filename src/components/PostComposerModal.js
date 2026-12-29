@@ -53,7 +53,9 @@ const CaptureBgButton = ({ capture, selected, onSelect }) => {
           <Film size={18} aria-hidden="true" />
         </span>
       )}
-      {capture.kind === 'video' && <span className="post-bg-badge">clip</span>}
+      {(capture.source === 'gamepilot-auto' || capture.kind === 'video') && (
+        <span className="post-bg-badge">{capture.source === 'gamepilot-auto' ? 'auto' : 'clip'}</span>
+      )}
     </button>
   );
 };

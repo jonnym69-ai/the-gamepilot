@@ -38,6 +38,7 @@ import BuyRecommendationService from './services/BuyRecommendationService';
 import NotificationService from './services/NotificationService';
 import IgdbArtworkService from './services/IgdbArtworkService';
 import SessionFrameCapture from './services/SessionFrameCapture';
+import HiddenCapturesPanel from './components/HiddenCapturesPanel';
 import ApiKeysSection, { getConnectedKeyCount } from './components/ApiKeysSection';
 import { SessionService } from './services/SessionService';
 import { LibraryExportService } from './services/LibraryExportService';
@@ -1159,11 +1160,14 @@ function Settings({
                       <p className="setting-description">
                         While a game session is tracked, GamePilot keeps the last ~90 seconds of screen frames in memory
                         and saves up to 3 distinct ones when the session ends — so you can see where you left off after
-                        months away. Frames stay on this device under GamePilot's data folder and feed the captures row
-                        on each game's page. Note: if you alt-tab to another window near the end of a session, that is
-                        what may be captured.
+                        months away. Frames stay on this device under GamePilot's data folder, are marked “auto”, and
+                        feed the captures row on each game's page. If a loading or title screen gets captured, use Hide
+                        in the preview to keep it out of GamePilot without deleting the file. Note: if you alt-tab to
+                        another window near the end of a session, that is what may be captured.
                       </p>
                     </div>
+
+                    <HiddenCapturesPanel />
 
                     <h4 style={{ marginTop: '20px', marginBottom: '8px', fontSize: '14px', opacity: 0.8 }}>System</h4>
 

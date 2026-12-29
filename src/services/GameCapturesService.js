@@ -9,6 +9,7 @@ const SESSION_GRACE_MS = 15 * 60 * 1000;
 const CACHE_TTL_MS = 60 * 1000;
 const ASSIGNMENTS_KEY = 'captureGameAssignments';
 const DISMISSALS_KEY = 'captureGameDismissals';
+const HIDDEN_KEY = 'captureHiddenPaths';
 
 const normalizeTitle = (value) =>
   String(value || '')
@@ -34,6 +35,38 @@ export class GameCapturesService {
   static getDismissals() {
     const stored = StorageService.get(DISMISSALS_KEY, {});
     return stored && typeof stored === 'object' && !Array.isArray(stored) ? stored : {};
+  }
+
+  static getHidden() {
+    const stored = StorageService.get(HIDDEN_KEY, {});
+    return stored && typeof stored === 'object' && !Array.isArray(stored) ? stored : {};
+  }
+
+  static isHidden(capture) {
+    return Boolean(capture?.filePath && this.getHidden()[capture.filePath]);
+  }
+
+  /** Hide from GamePilot only — the capture file stays on disk. */
+  static hide(capture) {
+    if (!capture?.filePath) return false;
+    const hidden = this.getHidden();
+    hidden[capture.filePath] = true;
+    StorageService.set(HIDDEN_KEY, hidden);
+    return true;
+  }
+
+  static unhide(capture) {
+    if (!capture?.filePath) return false;
+    const hidden = this.getHidden();
+    if (!hidden[capture.filePath]) return false;
+    delete hidden[capture.filePath];
+    StorageService.set(HIDDEN_KEY, hidden);
+    return true;
+  }
+
+  static unhideAll() {
+    StorageService.remove(HIDDEN_KEY);
+    return true;
   }
 
   static isDismissed(capture, gameName) {
@@ -86,6 +119,14 @@ export class GameCapturesService {
     this.cache = result?.ok && Array.isArray(result.captures) ? result.captures : [];
     this.cacheAt = now;
     return this.cache;
+  }
+
+  /** Hidden captures remain discoverable for the Settings restore panel. */
+  static async getHiddenCaptures() {
+    const hidden = this.getHidden();
+    if (Object.keys(hidden).length === 0) return [];
+    const captures = await this.listCaptures();
+    return captures.filter((capture) => hidden[capture.filePath]);
   }
 
   /** steamAppId on the capture → the library game carrying that appid. */
@@ -154,19 +195,26 @@ export class GameCapturesService {
   }
 
   /**
-   * Every capture lands with a game or in the unattributed pool:
+   * Every visible capture lands with a game or in the unattributed pool:
    * title-prefix first, then "which session was live when this was saved".
-   * Returns { byGame: Map<gameName, captures[]>, unattributed: [] }.
+   * Hidden captures are set aside for the restore panel instead.
+   * Returns { byGame: Map<gameName, captures[]>, unattributed: [], hidden: [] }.
    */
   static attribute(captures = [], library = [], sessions = []) {
     const byGame = new Map();
     const unattributed = [];
+    const hidden = [];
+    const hiddenPaths = this.getHidden();
     const push = (name, capture) => {
       if (!byGame.has(name)) byGame.set(name, []);
       byGame.get(name).push(capture);
     };
     const assignments = this.getAssignments();
     for (const capture of Array.isArray(captures) ? captures : []) {
+      if (capture?.filePath && hiddenPaths[capture.filePath]) {
+        hidden.push(capture);
+        continue;
+      }
       const assigned = assignments[capture.filePath];
       // Evidence order: explicit assign > Steam appid > title/exe > session
       // window. A dismissed pair is skipped and the next evidence is tried —
@@ -184,7 +232,7 @@ export class GameCapturesService {
         unattributed.push(capture);
       }
     }
-    return { byGame, unattributed };
+    return { byGame, unattributed, hidden };
   }
 
   static async getForGame(gameName, { library = [] } = {}) {
