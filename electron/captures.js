@@ -17,6 +17,7 @@ const path = require('path');
 const { execSync } = require('child_process');
 const { shell } = require('electron');
 const { findAllScreenshotDirs } = require('./screenshots');
+const { getCaptureRoot: getAutoCaptureRoot } = require('./frameBuffer');
 
 const IMAGE_EXT = new Set(['.png', '.jpg', '.jpeg', '.webp']);
 const VIDEO_EXT = new Set(['.mp4', '.mkv', '.webm', '.mov']);
@@ -255,15 +256,62 @@ const listCaptures = () => {
     }
   }
 
+  // GamePilot auto-captures — end-of-session frames the frame buffer wrote
+  // itself, one subdirectory per game. Filenames already carry the
+  // title + timestamp contract, so they parse like recorder captures.
+  const autoRoot = getAutoCaptureRoot();
+  try {
+    for (const gameDir of fs.readdirSync(autoRoot, { withFileTypes: true })) {
+      if (!gameDir.isDirectory()) continue;
+      const dir = path.join(autoRoot, gameDir.name);
+      let entries = [];
+      try {
+        entries = fs.readdirSync(dir, { withFileTypes: true });
+      } catch {
+        continue;
+      }
+      for (const entry of entries) {
+        if (!entry.isFile()) continue;
+        const filePath = path.join(dir, entry.name);
+        let mtimeMs = 0;
+        try {
+          mtimeMs = fs.statSync(filePath).mtimeMs;
+        } catch {
+          /* keep 0 */
+        }
+        const parsed = parseCaptureFileName(entry.name, mtimeMs);
+        if (!parsed) continue;
+        items.push({
+          dir,
+          name: entry.name,
+          filePath,
+          fileUrl: `file:///${filePath.replace(/\\/g, '/')}`,
+          source: 'gamepilot-auto',
+          ...parsed,
+        });
+      }
+    }
+  } catch {
+    /* auto-capture dir doesn't exist yet */
+  }
+
   items.sort((a, b) => b.capturedAt - a.capturedAt || a.name.localeCompare(b.name));
   const real = items.filter((item) => item.source !== 'windows-screenshots');
   const generic = items.filter((item) => item.source === 'windows-screenshots').slice(0, MAX_GENERIC_ITEMS);
-  return real.concat(generic).sort((a, b) => b.capturedAt - a.capturedAt || a.name.localeCompare(b.name)).slice(0, MAX_ITEMS);
+  return real
+    .concat(generic)
+    .sort((a, b) => b.capturedAt - a.capturedAt || a.name.localeCompare(b.name))
+    .slice(0, MAX_ITEMS);
 };
 
 const isDirAllowed = (dir) => {
   const resolved = path.resolve(dir).toLowerCase();
   const roots = getCaptureDirs().concat(findAllScreenshotDirs().map((entry) => entry.dir));
+  try {
+    roots.push(getAutoCaptureRoot());
+  } catch {
+    /* app not ready */
+  }
   return roots.some((root) => {
     const r = path.resolve(root).toLowerCase();
     return resolved === r || resolved.startsWith(r + path.sep);

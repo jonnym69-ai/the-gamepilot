@@ -5,6 +5,7 @@ import SessionRepository from '../services/SessionRepository';
 import { HabitTrackerService } from '../services/HabitTrackerService';
 import { UserBehaviorProfile } from '../services/UserBehaviorProfile';
 import { getResolvedMood } from '../constants/GenresMoods';
+import SessionFrameCapture from '../services/SessionFrameCapture';
 import {
   normalizeGameLibraryEntry,
   normalizeLibraryData,
@@ -66,6 +67,7 @@ export default function useSessionLifecycle({
     SessionRepository.initialize()
       .then(() => setSessionStorageReady(true))
       .catch(() => setSessionStorageReady(true));
+    SessionFrameCapture.init();
   }, []);
 
   const handleEndSession = useCallback(

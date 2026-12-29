@@ -37,6 +37,7 @@ import ReleaseTrackerService from './services/ReleaseTrackerService';
 import BuyRecommendationService from './services/BuyRecommendationService';
 import NotificationService from './services/NotificationService';
 import IgdbArtworkService from './services/IgdbArtworkService';
+import SessionFrameCapture from './services/SessionFrameCapture';
 import ApiKeysSection, { getConnectedKeyCount } from './components/ApiKeysSection';
 import { SessionService } from './services/SessionService';
 import { LibraryExportService } from './services/LibraryExportService';
@@ -79,6 +80,7 @@ function Settings({
   const [notifFriendsEnabled, setNotifFriendsEnabled] = useState(() => NotificationService.getPrefs().friends);
   const [notifDealsEnabled, setNotifDealsEnabled] = useState(() => NotificationService.getPrefs().deals);
   const [igdbArtworkEnabled, setIgdbArtworkEnabled] = useState(() => IgdbArtworkService.isEnabled());
+  const [frameCaptureEnabled, setFrameCaptureEnabled] = useState(() => SessionFrameCapture.isEnabled());
   const [welcomeBackEnabled, setWelcomeBackEnabled] = useState(() => !SessionService.isWelcomeBackOptedOut());
   const [launchOnStartup, setLaunchOnStartup] = useState(false);
   const [startupLaunchSupported, setStartupLaunchSupported] = useState(false);
@@ -1131,6 +1133,35 @@ function Settings({
                         Off by default. After a library scan, games with no artwork (usually non-Steam titles) are
                         looked up on IGDB by name and given official cover art. Only the game's name is sent — no
                         playtime, account, or library data. Results are cached on-device for 30 days.
+                      </p>
+                    </div>
+
+                    <div className="setting-item">
+                      <label>End-of-Session Screen Captures</label>
+                      <div className="toggle-switch">
+                        <input
+                          type="checkbox"
+                          checked={frameCaptureEnabled}
+                          onChange={(e) => {
+                            const next = e.target.checked;
+                            setFrameCaptureEnabled(next);
+                            SessionFrameCapture.setEnabled(next);
+                            success(
+                              next
+                                ? 'Session captures enabled. Frames are saved locally when a game session ends.'
+                                : 'Session captures disabled.'
+                            );
+                          }}
+                          id="frame-capture-enabled"
+                        />
+                        <label htmlFor="frame-capture-enabled" className="toggle-slider"></label>
+                      </div>
+                      <p className="setting-description">
+                        While a game session is tracked, GamePilot keeps the last ~90 seconds of screen frames in memory
+                        and saves up to 3 distinct ones when the session ends — so you can see where you left off after
+                        months away. Frames stay on this device under GamePilot's data folder and feed the captures row
+                        on each game's page. Note: if you alt-tab to another window near the end of a session, that is
+                        what may be captured.
                       </p>
                     </div>
 

@@ -39,6 +39,7 @@ const steamGridDb = require('./electron/steamGridDb');
 const sessionStore = require('./electron/sessionStore');
 const screenshots = require('./electron/screenshots');
 const captures = require('./electron/captures');
+const frameBuffer = require('./electron/frameBuffer');
 const libraryScan = require('./electron/libraryScan');
 const discord = require('./electron/discord');
 const notifications = require('./electron/notifications');
@@ -85,6 +86,7 @@ steamGridDb.registerIpcHandlers(guardedIpc);
 sessionStore.registerIpcHandlers(guardedIpc, sharedDeps);
 screenshots.registerIpcHandlers(guardedIpc);
 captures.registerIpcHandlers(guardedIpc);
+frameBuffer.registerIpcHandlers(guardedIpc);
 libraryScan.registerIpcHandlers(guardedIpc, sharedDeps);
 discord.registerIpcHandlers(guardedIpc);
 misc.registerIpcHandlers(guardedIpc, sharedDeps);
@@ -180,6 +182,7 @@ app.on('activate', () => {
 app.on('window-all-closed', () => {
   console.log('❌ All windows closed');
   processMonitor.stopAllGameMonitors();
+  frameBuffer.stopAllBuffers();
   passiveWatcher.stopPassiveWatchInterval();
   discordPresence.disconnect();
   if (process.platform !== 'darwin') {
