@@ -8,7 +8,7 @@ const {
   sanitizeFileTitle,
   MAX_SAVED_FRAMES,
   MIN_PICK_GAP_MS,
-} = require('./electron/frameBuffer');
+} = require('./frameBuffer');
 
 const frame = (at, lum = 128, seed = 0) => ({
   at,

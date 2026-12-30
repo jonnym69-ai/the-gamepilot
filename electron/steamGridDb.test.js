@@ -1,4 +1,4 @@
-const { GRID_DIMENSIONS } = require('./electron/steamGridDb');
+const { GRID_DIMENSIONS } = require('./steamGridDb');
 
 test('grid requests only use dimensions supported by the SteamGridDB API', () => {
   const supported = new Set(['460x215', '920x430', '600x900', '342x482', '660x930', '512x512', '1024x1024']);

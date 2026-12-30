@@ -1,7 +1,7 @@
 // Emulated-game process matching — the emulator exe is shared across every
 // ROM, so a session may only attach when the specific ROM is on the process
 // command line.
-const { buildMonitorMatcher, processMatchesMonitor } = require('./electron/processMonitor');
+const { buildMonitorMatcher, processMatchesMonitor } = require('./processMonitor');
 
 const monitorFor = (game) => ({
   matcher: buildMonitorMatcher(game),

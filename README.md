@@ -24,41 +24,38 @@ A private, local-first gaming biography and launcher for Windows. Real sessions 
 
 <img src="screenshots/today-header.png" alt="GamePilot Today view with streak, current era and weekly vitals" width="100%">
 
-_Last-seen captures and "where you left off" — see it in motion:_
+*Last-seen captures and "where you left off" — see it in motion:*
 
-![GamePilot playthroughs, milestones and field notes demo](screenshots/gp-latest-feature.mov)
+![GamePilot last-seen captures demo](screenshots/gp-latest-feature.mov)
 
 </div>
 
 Steam knows your lifetime hours. GOG knows your last-played date. Nobody keeps the part that matters: the Tuesday nights, the month a single game owned you, the backlog title you finally finished at 2 a.m.
 
-GamePilot tracks real sessions across every launcher on your PC and turns them into something you can actually read back: named eras, a persona verdict with the receipts, a memoir for every game, a living diary, your gaming vitals, and a Year in Review that updates all year. It learns what you play and when, and uses that to pick your next game from what you already own, with the reason attached.
+GamePilot tracks real sessions across every launcher on your PC and turns them into something you can actually read back — and it launches all of it from one place.
 
-And yes, it launches all of them from one place — with screenshots and last-seen captures attached to the games they belong to — so you stop scrolling and start playing.
-
-No account or analytics telemetry. Your library, sessions and biography are stored locally. Optional online features contact the relevant third-party services with the game names or identifiers needed for the request; some Steam features use a small GamePilot Netlify relay to keep the Steam API key out of the app. No AI in the app — everything it "knows" about you is local math on your own data. Windows 10/11, Linux in beta.
+No account, no telemetry, no AI in the app. Your library, sessions and story live in a folder on your PC. Windows 10/11, Linux in beta.
 
 ## Download
 
-- **Windows (direct):** [GamePilot-Setup.exe](https://github.com/jonnym69-ai/the-gamepilot/releases/latest/download/GamePilot-Setup.exe) — Windows 10/11, auto-updates built in. SmartScreen will warn about the unsigned installer: **More info → Run anyway**.
-- **winget / Scoop:** manifests are prepared in [`packaging/`](packaging/README.md) and submitted with each release — `winget install --id Moz.GamePilot` once accepted into winget-pkgs.
+- **Windows:** [GamePilot-Setup.exe](https://github.com/jonnym69-ai/the-gamepilot/releases/latest/download/GamePilot-Setup.exe) — one click, auto-updates built in. SmartScreen will warn about the unsigned installer: **More info → Run anyway**.
 - **itch.io:** <https://moz91.itch.io/gamepilot>
+- **winget / Scoop:** manifests are prepared in [`packaging/`](packaging/README.md) and submitted with each release — `winget install --id Moz.GamePilot` once accepted.
 - **Linux:** paused — the Steam-only beta needs hardware validation, so no AppImage ships with the current release. The build stays in the tree (`npm run build-electron-linux`) if you want to try it yourself.
 
-Manifests for winget and Scoop live in [`packaging/`](packaging/README.md) and are regenerated each release with `npm run packaging:manifests`.
+## What you get
 
-## What it is
+- **Your story, written for you** — named eras ("The Zomboid Era"), month champions, a persona verdict with receipts, a memoir for every game, a living diary, and a Year in Review that's live all year
+- **Gaming vitals** — tonight vs your rest days, deep runs vs short hops, your usual start time, this week against your own baseline
+- **Picks with reasons** — Play Next chooses from games you already own ("0 hours in Far Cry 6, because 'probably finished' is not a recognized status"), plus finishable-this-weekend backlog and trending-in-your-library charts
+- **Every game's dossier** — memoir, trailers, achievements, your own screenshots and last-seen captures, friends' playtime, playthroughs, milestones, field notes, and reviews with pros and cons
+- **Captures that remember** — Game Bar, NVIDIA, Windows and Steam shots indexed per game, plus automatic last-seen frames at session end
+- **A real launcher** — Steam, Epic, GOG, Battle.net, Riot, itch, Xbox, Ubisoft, Amazon, EA, Rockstar, emulators and manual installs; owned-not-installed installs, per-game launch args, big-screen mode, Discord Rich Presence
+- **First-class retro** — emulator auto-detection, box art, RetroAchievements, BIOS checks, save backups
+- **Shareable cards** — eras, champions, personas, your year, your library
 
-|                              |                                                                                                                                                                                                |
-| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **It reads your sessions**   | Real start/end times, session length, time of day, crash recovery and a one-line journal — across every launcher, offline.                                                                     |
-| **It writes your story**     | Named eras, month champions, personas with receipts, memoirs, vitals, On This Day and a live Year in Review.                                                                                   |
-| **It remembers the moments** | Game Bar, NVIDIA, Windows and Steam captures indexed per game, plus automatic last-seen frames saved at session end — with hide/restore controls for bad shots.                                |
-| **It helps you choose**      | Play Next picks from games you already own, finishable-this-weekend backlog, trending player counts, wishlist price history and release alerts.                                                |
-| **It launches your PC**      | Steam, Epic, GOG, Battle.net, Riot, itch, Xbox, Ubisoft, Amazon, EA, Rockstar, emulators and manual installs — with owned-not-installed installs, per-game launch args and big-screen TV mode. |
-| **It stays local**           | Library, sessions, captures and biography live in `%AppData%\GamePilot` / `~/.config/GamePilot`. No account, no telemetry, exportable and wipeable.                                            |
-
-## Feature tour
+<details>
+<summary><strong>Full feature tour</strong> (screenshots)</summary>
 
 | Your story — eras and transitions                                    | Trending in your library                                                       |
 | -------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
@@ -72,58 +69,12 @@ Manifests for winget and Scoop live in [`packaging/`](packaging/README.md) and a
 | Library                                                              | Recent activity                                                                |
 | ![Your library](screenshots/GamePilot%20Your%20Library%20Today.gif)  | ![Session recaps](screenshots/recent-activity.png)                             |
 
-## What it tracks
-
-- **Real sessions**, not lifetime totals — start, end, length, time of day, across every launcher, offline, with crash recovery and a one-line journal per session
-- **Gaming vitals** — a tracker-style readout: tonight's sessions vs rest days, deep runs vs short hops, your usual start time, this week against your own baseline. Descriptive, never judgemental
-- **Eras** — when a game takes over your life for a month, it gets named ("The Zomboid Era") and the transition is commemorated
-- **Hall of Champions** — the game that won each week, month and year, with hours, longest sitting and share of your play
-- **A persona with receipts** — a character-sheet verdict on who you are as a player, built from the games, sessions and hours that actually earned it. Including a roast, because honesty is the point
-- **Memoirs** — every game gets an auto-written character sheet: sessions, longest run, which era it belonged to, when you beat it
-- **A living diary** — journal notes, first plays, finishes and era changes in one feed, written from real events
-- **Habits** — time-of-day heatmaps, weekday patterns, streaks, monthly recaps, On This Day, and a Year in Review (with shareable slides) that's live all year
-- **Your Steam achievements** per game, with rarity, alongside your own session record
-- Shareable cards for all of it — eras, champions, personas, your year, your library
-
-## What it does with that
-
-- Mood + time picks from your own library — with a reason attached, not a black box ("0 hours in Far Cry 6, because 'probably finished' is not a recognized status")
-- "Finishable this weekend" — backlog games whose remaining HowLongToBeat time fits the time you have
-- **Trending in your library** — live Steam player counts and global chart rank for games _you own_, not the store chart
-- **Friends on this game** — compare your playtime with friends' public Steam libraries from any game's modal
-- **Opt-in notifications** — a toast when a friend starts a game you own, or a wishlisted game hits your target price
-
-## And the launcher part
-
-- Scans and launches games across Steam, Epic, GOG, Battle.net, Riot, itch.io, Xbox, Ubisoft, Amazon, EA, Rockstar and manual installs
-- "Owned, not installed" — Steam and GOG games you own but haven't installed, with one-click install deep links
-- Edit any game's details — sort name, genres, tags, year, developer, cover art — when the scan gets it wrong
-- **A wishlist that beats the launchers' own** — every store compared side-by-side, price-history chart built from your own daily checks, buy/wait verdicts, review scores, release countdowns, threshold alerts, drag-to-rank, and a giveaway radar for free-game dumps
-- **Every game's modal is a dossier** — memoir, Steam trailers and screenshots, your own local screenshots, achievements, review score, and friends' playtime
-- Launch args, alternate executables and attachments per game; merge duplicates across launchers; completion shelves for Now Playing / Beaten / Backlog
-- Save backups, rolling session-history backups, an uninstall planner, big-screen TV mode, Discord Rich Presence
-- Auto-updates from GitHub releases (Winget and Scoop manifests live in `packaging/`)
-
-### Captures and "last seen"
-
-- Indexes Game Bar, NVIDIA, Windows screenshots and Steam F12 shots, then attributes them to the right game by assignment, Steam app ID, title match or session window
-- Keeps a rolling ~90-second frame buffer during sessions and saves up to 3 distinct frames as `gamepilot-auto` captures when a session ends
-- Surfaces captures in Play Next "Last seen", recent captures, per-game rows, the post composer and Chronicle artwork
-- Auto frames are labelled clearly; any capture can be hidden from GamePilot without deleting the file, with a Settings panel to restore hidden captures
-
-### First-class retro support
-
-- Emulator profiles with **auto-detection** — finds RetroArch, Dolphin, PCSX2, PPSSPP, DuckStation, mGBA and more already on your PC
-- **Box art** from the free libretro-thumbnails catalog — your SNES shelf looks like your Steam shelf
-- **RetroAchievements** (opt-in) — achievement progress badges on your ROM library
-- **BIOS detection** — advisory warnings before a console fails to boot (PS1/PS2/Saturn/Dreamcast and friends)
-- **Save/savestate backup** through the same safe backup-and-restore pipeline as PC saves
-- Region dedupe — `(USA)/(Europe)/(Japan)` variants collapse into one entry; multi-disc sets stay intact
+</details>
 
 ## What it isn't
 
 - Not a storefront, not a social network, not a Steam skin
-- **No generative AI in the product** — the roasts are hand-written lines chosen by real session data, not a chatbot guessing. Built with AI-assisted development tools; the app itself contains none — point me at the API call and I'll eat the issue
+- **No generative AI in the product** — the roasts are hand-written lines chosen by real session data. Built with AI-assisted development tools; the app itself contains none
 - Doesn't sell anything — there's one build and everything in it is free
 - Your data is a folder of files on your PC (`%AppData%\GamePilot` / `~/.config/GamePilot`), readable and deletable
 - A one-person project — expect rough edges. Bugs and requests genuinely welcome in issues or the itch comments

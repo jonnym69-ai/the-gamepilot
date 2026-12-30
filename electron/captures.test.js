@@ -1,7 +1,7 @@
 // Game Bar capture filename parsing — the trailing timestamp is the only
 // reliable part; a title prefix is optional, and unrelated files in the
 // Videos folder must never be picked up.
-const { parseCaptureFileName, parseSteamShotName } = require('./electron/captures');
+const { parseCaptureFileName, parseSteamShotName } = require('./captures');
 
 describe('parseCaptureFileName', () => {
   it('parses a titled Game Bar clip', () => {

@@ -2,7 +2,7 @@
 // emulator exe, so only a process whose command line names the specific ROM
 // may count. Regression: one running emulator previously logged a session
 // for every game on the platform.
-const { buildWatchEntry, processMatchesWatchEntry } = require('./electron/passiveWatcher');
+const { buildWatchEntry, processMatchesWatchEntry } = require('./passiveWatcher');
 
 const scarface = buildWatchEntry({
   name: 'Scarface',

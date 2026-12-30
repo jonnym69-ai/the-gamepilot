@@ -4,7 +4,7 @@
 const fs = require('fs');
 const path = require('path');
 const { spawn } = require('child_process');
-const GameLauncher = require('./launchHandler');
+const GameLauncher = require('../launchHandler');
 
 jest.mock('child_process', () => ({
   ...jest.requireActual('child_process'),
@@ -12,11 +12,11 @@ jest.mock('child_process', () => ({
 }));
 
 // Deterministic self-heal: no real emulator installs leak into tests.
-jest.mock('./electron/emulator', () => ({
+jest.mock('../electron/emulator', () => ({
   detectInstalledEmulators: jest.fn(() => []),
 }));
 
-const { detectInstalledEmulators } = require('./electron/emulator');
+const { detectInstalledEmulators } = require('../electron/emulator');
 
 // Skip the constructor — it touches electron.shell. launchEmulated is pure.
 const launcher = Object.create(GameLauncher.prototype);
@@ -37,7 +37,7 @@ beforeEach(() => {
 });
 
 describe('looksLikeInstaller', () => {
-  const { looksLikeInstaller } = require('./launchHandler');
+  const { looksLikeInstaller } = require('../launchHandler');
   it('flags installer-style filenames', () => {
     expect(looksLikeInstaller('E:\\PCSX2-v2.6.3-windows-x64-installer.exe')).toBe(true);
     expect(looksLikeInstaller('C:\\dl\\dolphin-setup.exe')).toBe(true);
