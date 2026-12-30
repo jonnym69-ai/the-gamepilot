@@ -25,7 +25,8 @@ export const getBlendedPlaytimeMinutes = (game) => {
     toMinutes(game.playtimeMinutes),
     toMinutes(game.importedPlaytimeMinutes),
     toMinutes(game.playtimeForever),
-    toMinutes(game.totalPlaytime)
+    toMinutes(game.totalPlaytime),
+    toMinutes(game.manualPlaytimeMinutes)
   );
 };
 

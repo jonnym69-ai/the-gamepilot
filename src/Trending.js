@@ -97,6 +97,7 @@ function Trending({
   onAddSessionNote,
   onTogglePlayedElsewhere,
   onUpdateMetadata,
+  onPlaythroughsChanged,
 }) {
   const navigate = useNavigate();
   const [chart, setChart] = useState({ status: 'loading', rows: [], fetchedAt: null, unavailable: false });
@@ -552,6 +553,7 @@ function Trending({
           onAddSessionNote={onAddSessionNote}
           onTogglePlayedElsewhere={onTogglePlayedElsewhere}
           onUpdateMetadata={onUpdateMetadata}
+          onPlaythroughsChanged={onPlaythroughsChanged}
         />
       )}
     </div>

@@ -3,6 +3,7 @@ import { useToast } from '../components/Toast';
 import { PlaytimeAutoLogger } from '../services/PlaytimeAutoLogger';
 import SessionRepository from '../services/SessionRepository';
 import { HabitTrackerService } from '../services/HabitTrackerService';
+import PlaythroughService from '../services/PlaythroughService';
 import { UserBehaviorProfile } from '../services/UserBehaviorProfile';
 import { getResolvedMood } from '../constants/GenresMoods';
 import SessionFrameCapture from '../services/SessionFrameCapture';
@@ -260,6 +261,7 @@ export default function useSessionLifecycle({
         platform: payload?.platform || game?.platform || 'Unknown',
         genres: game?.genres || [],
         gameGenres: game?.genres || [],
+        ...PlaythroughService.getSessionMetadata(gameName),
       });
       setActiveSessions(PlaytimeAutoLogger.getActiveSessions());
       toastInfo(`${gameName} detected running — session tracking started.`);

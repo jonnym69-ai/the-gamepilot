@@ -30,10 +30,21 @@ export class GameRatingService {
     return rating && typeof rating.value === 'number' && rating.value > 0;
   }
 
-  static setRating(gameId, { value = null, wouldReplay = null, tags = [], notes = '' } = {}) {
+  static setRating(gameId, { value = null, wouldReplay = null, tags = [], notes = '', pros = null, cons = null } = {}) {
     if (!gameId) return null;
     const all = this.getAllRatings();
     const existing = all[gameId] || {};
+    const cleanLines = (list) =>
+      Array.isArray(list)
+        ? list
+            .map((line) =>
+              String(line || '')
+                .trim()
+                .slice(0, 140)
+            )
+            .filter(Boolean)
+            .slice(0, 30)
+        : null;
     const next = {
       ...existing,
       gameId,
@@ -41,6 +52,8 @@ export class GameRatingService {
       wouldReplay: typeof wouldReplay === 'boolean' ? wouldReplay : existing.wouldReplay,
       tags: Array.isArray(tags) ? tags.filter(Boolean) : existing.tags || [],
       notes: typeof notes === 'string' ? notes : existing.notes || '',
+      pros: cleanLines(pros) ?? existing.pros ?? [],
+      cons: cleanLines(cons) ?? existing.cons ?? [],
       updatedAt: new Date().toISOString(),
       createdAt: existing.createdAt || new Date().toISOString(),
     };
@@ -109,7 +122,28 @@ export class GameRatingService {
       wouldReplay: rating?.wouldReplay ?? null,
       tags: rating?.tags || [],
       notes: rating?.notes || '',
+      pros: rating?.pros || [],
+      cons: rating?.cons || [],
     };
+  }
+
+  /** Plain-text review for clipboard — Steam/Backloggd/chat ready. */
+  static buildReviewText(game, rating = null) {
+    const record = rating || this.getRatingForGame(game);
+    if (!record) return '';
+    const name = game?.name || game?.title || 'Game';
+    const lines = [`${name} — ${record.value ? `${record.value.toFixed(1)}/10` : 'unrated'}`];
+    if (record.wouldReplay === true) lines.push('Would replay: yes');
+    else if (record.wouldReplay === false) lines.push('Would replay: no');
+    if (Array.isArray(record.tags) && record.tags.length > 0) lines.push(`Tags: ${record.tags.join(', ')}`);
+    if (Array.isArray(record.pros) && record.pros.length > 0) {
+      lines.push('', 'Liked:', ...record.pros.map((line) => `+ ${line}`));
+    }
+    if (Array.isArray(record.cons) && record.cons.length > 0) {
+      lines.push('', "Didn't like:", ...record.cons.map((line) => `- ${line}`));
+    }
+    if (record.notes) lines.push('', record.notes);
+    return lines.join('\n');
   }
 
   static exportRatings() {

@@ -11,8 +11,12 @@ import { getSessionMinutes, getSessionStartMs, getSessionTimestampMs } from './S
 import { getBlendedPlaytimeMinutes, isNonGameTitle } from './gameClassification';
 import { displayGameTitle } from '../utils/gameTitle';
 import { describeContest, CONTEST_DRAMA_KINDS } from '../utils/contest';
+import { getMilestoneType } from './MilestoneService';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+// Mirrors GameCapturesService.SESSION_GRACE_MS — recorder files land seconds
+// to minutes after the session's recorded end.
+const CAPTURE_SESSION_GRACE_MS = 15 * 60 * 1000;
 
 const MONTH_LABELS = [
   'January',
@@ -187,10 +191,34 @@ const toRecord = (entry) => {
     displayName: name ? displayGameTitle(name) : null,
     minutes: getSessionMinutes(entry),
     note: typeof entry?.note === 'string' ? entry.note.trim() : '',
+    playthroughName: typeof entry?.playthroughName === 'string' ? entry.playthroughName.trim() : '',
+    playthroughId: typeof entry?.playthroughId === 'string' ? entry.playthroughId : '',
+    enjoyed: typeof entry?.enjoyed === 'boolean' ? entry.enjoyed : null,
+    captureCount: 0,
     startMs,
     endMs,
     sortMs: startMs || endMs,
   };
+};
+
+// Recorder captures (Game Bar / NVIDIA / Steam F12 / auto end-frames) that
+// fell inside a session's window count toward that session's chapter — the
+// same attribution rule GameCapturesService applies, minus title matching.
+const attachCaptureCounts = (records, captures) => {
+  const list = (Array.isArray(captures) ? captures : [])
+    .map((capture) => {
+      const t = typeof capture?.capturedAt === 'number' ? capture.capturedAt : Date.parse(capture?.capturedAt);
+      return { t, source: capture?.source || '' };
+    })
+    .filter((capture) => Number.isFinite(capture.t) && capture.t > 0 && capture.source !== 'windows-screenshots');
+  if (list.length === 0) return;
+
+  records.forEach((record) => {
+    const start = record.startMs || record.sortMs;
+    const end = (record.endMs || record.sortMs) + CAPTURE_SESSION_GRACE_MS;
+    if (!start || !end) return;
+    record.captureCount = list.filter((capture) => capture.t >= start && capture.t <= end).length;
+  });
 };
 
 const eventTime = (value) => {
@@ -247,6 +275,7 @@ const buildPerMonth = (dated) => {
 
       const firstRecord = monthRecords[0];
       const lastRecord = monthRecords[monthRecords.length - 1];
+      const captureCount = monthRecords.reduce((sum, record) => sum + (record.captureCount || 0), 0);
 
       return {
         month: key,
@@ -254,6 +283,7 @@ const buildPerMonth = (dated) => {
         year: firstDate.getFullYear(),
         minutes,
         sessions: monthRecords.length,
+        captureCount,
         gameCount: gameMap.size,
         varietyCount: gameMap.size,
         isSingleGame: gameMap.size === 1,
@@ -285,6 +315,8 @@ const buildPerMonth = (dated) => {
           startMs: record.startMs || record.sortMs,
           endMs: record.endMs || null,
           minutes: record.minutes,
+          captureCount: record.captureCount || 0,
+          playthroughName: record.playthroughName || '',
         })),
       };
     });
@@ -380,7 +412,7 @@ const buildImportedTotals = (library) => {
   };
 };
 
-const buildNarrativeEvents = (records, library, eraHistory, personaHistory = []) => {
+const buildNarrativeEvents = (records, library, eraHistory, personaHistory = [], milestones = []) => {
   const events = [];
 
   records.forEach((record) => {
@@ -429,6 +461,25 @@ const buildNarrativeEvents = (records, library, eraHistory, personaHistory = [])
     });
   });
 
+  // User-declared milestones — the player marked these moments themselves.
+  (Array.isArray(milestones) ? milestones : []).forEach((milestone) => {
+    const at = eventTime(milestone?.at);
+    const name = normalizeName(milestone?.gameName);
+    const text = String(milestone?.text || '').trim();
+    if (!at || !name || !text || isNonGameTitle(name)) return;
+    const type = getMilestoneType(milestone?.type);
+    events.push({
+      type: 'milestone',
+      at,
+      name,
+      displayName: displayGameTitle(name),
+      milestoneType: type?.id || 'moment',
+      typeLabel: type?.label || 'Moment',
+      text,
+      run: String(milestone?.playthroughName || '').trim() || null,
+    });
+  });
+
   // Persona flips: the first recorded persona is the baseline, not a "change",
   // so only entries after it narrate as the player becoming someone new.
   (Array.isArray(personaHistory) ? personaHistory : []).slice(1).forEach((persona) => {
@@ -440,7 +491,7 @@ const buildNarrativeEvents = (records, library, eraHistory, personaHistory = [])
   return events.sort((a, b) => a.at - b.at);
 };
 
-const buildFacts = (records, library, eraHistory = [], personaHistory = []) => {
+const buildFacts = (records, library, eraHistory = [], personaHistory = [], milestones = []) => {
   const dated = records.filter((r) => r.sortMs > 0).sort((a, b) => a.sortMs - b.sortMs);
   const first = dated[0] || null;
   const last = dated[dated.length - 1] || null;
@@ -463,7 +514,7 @@ const buildFacts = (records, library, eraHistory = [], personaHistory = []) => {
     if (gap > biggestGapDays) biggestGapDays = gap;
   }
 
-  const narrativeEvents = buildNarrativeEvents(records, library, eraHistory, personaHistory);
+  const narrativeEvents = buildNarrativeEvents(records, library, eraHistory, personaHistory, milestones);
   const perMonth = buildPerMonth(dated).map((month) => ({
     ...month,
     events: narrativeEvents.filter((event) => monthKeyOf(event.at) === month.month),
@@ -493,6 +544,7 @@ const buildFacts = (records, library, eraHistory = [], personaHistory = []) => {
         }
       : null,
     lateNightCount: records.filter(isLateNight).length,
+    totalCaptures: records.reduce((sum, record) => sum + (record.captureCount || 0), 0),
     perMonth,
     narrativeEvents,
     biggestGapDays,
@@ -646,6 +698,9 @@ const buildEventParagraph = (month, dated) => {
       if (!date) return null;
       if (event.type === 'era') return `On ${date}, ${event.name} began.`;
       if (event.type === 'persona') return `On ${date}, ${capitalize(event.label)} took the wheel.`;
+      if (event.type === 'milestone') {
+        return `On ${date}, you marked ${event.displayName} — a ${String(event.typeLabel || 'moment').toLowerCase()}: “${event.text}”${event.run ? ` (${event.run})` : ''}.`;
+      }
       if (event.type !== 'completion') return null;
 
       const gameKey = event.name.toLowerCase();
@@ -891,6 +946,9 @@ const buildChapters = (facts, dated, now, options = {}) => {
     if (othersSentence) details.push(othersSentence);
     const longestSentence = buildLongestSentence(month, facts);
     if (longestSentence) details.push(longestSentence);
+    if (month.captureCount > 0) {
+      details.push(`The camera kept ${countWords(month.captureCount, 'frame')} in ${month.label}.`);
+    }
     if (month.lateNightCount > 0) {
       details.push(`${capitalize(countWords(month.lateNightCount, 'session'))} began between midnight and 5am.`);
     }
@@ -930,8 +988,9 @@ export const buildChronicle = (sessions, library, options = {}) => {
   const records = (Array.isArray(sessions) ? sessions : [])
     .filter((entry) => entry && typeof entry === 'object')
     .map(toRecord);
+  attachCaptureCounts(records, options.captures);
 
-  const facts = buildFacts(records, library, options.eraHistory, options.personaHistory);
+  const facts = buildFacts(records, library, options.eraHistory, options.personaHistory, options.milestones);
   const dated = records.filter((r) => r.sortMs > 0).sort((a, b) => a.sortMs - b.sortMs);
   const prologue = buildPrologue(facts.importedTotals);
   const chapters = dated.length === 0 ? [] : buildChapters(facts, dated, eventTime(options.now) || Date.now(), options);

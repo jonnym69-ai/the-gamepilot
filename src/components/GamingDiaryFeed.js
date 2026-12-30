@@ -1,6 +1,8 @@
 import React, { useMemo, useState } from 'react';
-import { NotebookPen, Trophy, Flag, PlayCircle } from 'lucide-react';
+import { NotebookPen, Trophy, Flag, PlayCircle, Repeat, Sparkles } from 'lucide-react';
 import SessionRepository from '../services/SessionRepository';
+import PlaythroughService from '../services/PlaythroughService';
+import MilestoneService, { getMilestoneType } from '../services/MilestoneService';
 import { formatLastPlayed } from '../utils/homeHelpers';
 import './GamingDiaryFeed.css';
 
@@ -40,7 +42,13 @@ export default function GamingDiaryFeed({ games }) {
       const name = entry.gameName;
       const note = String(entry?.note || '').trim();
       if (note) {
-        list.push({ type: 'journal', at, game: name || 'a game', text: note });
+        list.push({
+          type: 'journal',
+          at,
+          game: name || 'a game',
+          text: note,
+          run: String(entry?.playthroughName || '').trim() || null,
+        });
       }
       if (name && at > 0 && (!firstSession.has(name) || at < firstSession.get(name))) {
         firstSession.set(name, at);
@@ -56,6 +64,35 @@ export default function GamingDiaryFeed({ games }) {
           list.push({ type: 'finish', status: entry.status, at: entry.timestamp, game: game.name });
         }
       });
+      try {
+        PlaythroughService.listRuns(game?.name).forEach((run) => {
+          const endedAt = Date.parse(run?.endedAt || '');
+          if (Number.isFinite(endedAt) && endedAt > 0) {
+            list.push({
+              type: 'runend',
+              at: endedAt,
+              game: game.name,
+              run: run.name,
+              status: run.status || 'completed',
+            });
+          }
+        });
+        MilestoneService.list(game?.name).forEach((milestone) => {
+          const at = Date.parse(milestone?.at || '');
+          if (Number.isFinite(at) && at > 0) {
+            list.push({
+              type: 'milestone',
+              at,
+              game: game.name,
+              milestoneType: milestone.type,
+              text: milestone.text,
+              run: milestone.playthroughName || null,
+            });
+          }
+        });
+      } catch {
+        /* playthroughs/milestones are optional local data */
+      }
     });
 
     return list
@@ -105,6 +142,8 @@ export default function GamingDiaryFeed({ games }) {
                   {event.type === 'finish' && <Trophy size={14} aria-hidden="true" />}
                   {event.type === 'started' && <PlayCircle size={14} aria-hidden="true" />}
                   {event.type === 'first' && <Flag size={14} aria-hidden="true" />}
+                  {event.type === 'runend' && <Repeat size={14} aria-hidden="true" />}
+                  {event.type === 'milestone' && <Sparkles size={14} aria-hidden="true" />}
                 </span>
                 <div className="gaming-diary-body">
                   <p className="gaming-diary-text">{describe(event)}</p>
@@ -129,9 +168,26 @@ function describe(event) {
     case 'journal':
       return (
         <>
-          You wrote about <strong>{event.game}</strong>: “{event.text}”
+          You wrote about <strong>{event.game}</strong>
+          {event.run ? ` during ${event.run}` : ''}: “{event.text}”
         </>
       );
+    case 'runend':
+      return (
+        <>
+          You closed out the <strong>{event.run}</strong> playthrough of <strong>{event.game}</strong>
+          {event.status && event.status !== 'completed' ? ` (${event.status})` : ''}.
+        </>
+      );
+    case 'milestone': {
+      const typeLabel = getMilestoneType(event.milestoneType)?.label || 'moment';
+      return (
+        <>
+          You marked a <strong>{typeLabel.toLowerCase()}</strong> in <strong>{event.game}</strong>
+          {event.run ? ` (${event.run})` : ''}: “{event.text}”
+        </>
+      );
+    }
     case 'finish':
       return (
         <>

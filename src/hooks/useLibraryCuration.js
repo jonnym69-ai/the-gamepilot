@@ -34,6 +34,9 @@ export default function useLibraryCuration({ library, setLibrary, saveLibrary, t
               value: typeof userRating === 'number' ? userRating : game.userRating,
               wouldReplay: extra?.wouldReplay,
               tags: extra?.tags,
+              notes: extra?.notes,
+              pros: extra?.pros,
+              cons: extra?.cons,
             });
           }
 
@@ -224,6 +227,22 @@ export default function useLibraryCuration({ library, setLibrary, saveLibrary, t
     [saveLibrary, setLibrary]
   );
 
+  // Playthrough mutations live in PlaythroughService (localStorage), outside
+  // the library payload — this just re-enriches the game so derived fields
+  // (manualPlaytimeMinutes, playthroughCount, activePlaythrough*) refresh.
+  const handlePlaythroughsChanged = useCallback(
+    (gameName) => {
+      setLibrary((prev) => {
+        const updatedLibrary = normalizeLibraryData(
+          prev.map((g) => (g.name === gameName ? GameCurationService.enrichGame(g) : g))
+        );
+        saveLibrary(updatedLibrary);
+        return updatedLibrary;
+      });
+    },
+    [saveLibrary, setLibrary]
+  );
+
   const handleTogglePlayedElsewhere = useCallback(
     (gameName) => {
       const next = GameCurationService.togglePlayedElsewhere(gameName);
@@ -256,5 +275,6 @@ export default function useLibraryCuration({ library, setLibrary, saveLibrary, t
     handleAddSessionNote,
     handleTogglePlayedElsewhere,
     handleSetMetadataOverride,
+    handlePlaythroughsChanged,
   };
 }

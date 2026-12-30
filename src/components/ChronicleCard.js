@@ -7,6 +7,7 @@ import PeriodChampionService from '../services/PeriodChampionService';
 import PersonaHistoryService from '../services/PersonaHistoryService';
 import GamingPersonaService from '../services/GamingPersonaService';
 import GameCapturesService from '../services/GameCapturesService';
+import MilestoneService from '../services/MilestoneService';
 import { LocalShareService } from '../services/LocalShareService';
 import { resolveGameArtworkBundle, getGameArtworkPlaceholder } from '../services/GameArtworkService';
 import { getPersonaVisual } from './personaVisuals';
@@ -343,6 +344,8 @@ const ChronicleChapter = ({
 
 const ChronicleCard = ({ library = [], username = '' }) => {
   const sessions = useMemo(() => SessionRepository.getSessionHistory(), []);
+  const [allCaptures, setAllCaptures] = useState([]);
+  const [milestones, setMilestones] = useState([]);
   const chronicle = useMemo(() => {
     try {
       const eraHistory = CurrentEraService.getCurrentEra()?.history || [];
@@ -351,11 +354,17 @@ const ChronicleCard = ({ library = [], username = '' }) => {
         week: PeriodChampionService.getLockedChampions('week', { library }),
       };
       const personaHistory = PersonaHistoryService.getHistory();
-      return buildChronicle(sessions, library, { eraHistory, champions, personaHistory });
+      return buildChronicle(sessions, library, {
+        eraHistory,
+        champions,
+        personaHistory,
+        captures: allCaptures,
+        milestones,
+      });
     } catch {
       return null;
     }
-  }, [sessions, library]);
+  }, [sessions, library, allCaptures, milestones]);
   const protagonist = useProtagonist();
   const [capturesByGame, setCapturesByGame] = useState(() => new Map());
 
@@ -405,11 +414,21 @@ const ChronicleCard = ({ library = [], username = '' }) => {
     let cancelled = false;
     GameCapturesService.getAttribution({ library })
       .then((result) => {
-        if (!cancelled) setCapturesByGame(result?.byGame || new Map());
+        if (cancelled) return;
+        setCapturesByGame(result?.byGame || new Map());
+        setAllCaptures(Array.isArray(result?.captures) ? result.captures : []);
       })
       .catch(() => {
-        if (!cancelled) setCapturesByGame(new Map());
+        if (!cancelled) {
+          setCapturesByGame(new Map());
+          setAllCaptures([]);
+        }
       });
+    try {
+      setMilestones(MilestoneService.getRecent({ games: library, limit: 500 }));
+    } catch {
+      setMilestones([]);
+    }
     return () => {
       cancelled = true;
     };

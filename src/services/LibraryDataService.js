@@ -1,6 +1,7 @@
 import { getBrandPlatform } from './PlatformBranding';
 import { getMoodForGame, isValidMood } from '../constants/GenresMoods';
 import { isNonGameTitle } from './gameClassification';
+import PlaythroughService from './PlaythroughService';
 
 const normalizeTrackedNumber = (value) => {
   const parsedValue = Number(value);
@@ -216,6 +217,32 @@ const mergeTrackedGameData = (existingGame, incomingGame) => {
     normalizedExistingGame.launchSources,
     normalizedIncomingGame.launchSources
   );
+
+  // Cross-store hours: time_played keeps the max so stores never double-count,
+  // but the losing store's report is real play — stash it as a pending
+  // store-hours entry so the user can turn it into a named playthrough.
+  const mergedGameName = normalizedExistingGame.name || normalizedIncomingGame.name;
+  const incomingMinutes = normalizeTrackedNumber(normalizedIncomingGame.time_played);
+  const incomingPlatform = normalizePlatformName(normalizedIncomingGame.platform);
+  const keptPlatform = normalizePlatformName(normalizedExistingGame.platform || normalizedIncomingGame.platform);
+  if (
+    mergedGameName &&
+    incomingMinutes > 0 &&
+    incomingMinutes < resolvedTimePlayed &&
+    incomingPlatform !== 'Unknown' &&
+    incomingPlatform !== keptPlatform
+  ) {
+    try {
+      PlaythroughService.recordStoreHours(mergedGameName, {
+        platform: incomingPlatform,
+        appid: normalizedIncomingGame.appid ?? null,
+        minutes: incomingMinutes,
+        lastPlayed: resolvedLastPlayed,
+      });
+    } catch {
+      /* pending hours are best-effort */
+    }
+  }
 
   return normalizeGameLibraryEntry({
     ...normalizedExistingGame,

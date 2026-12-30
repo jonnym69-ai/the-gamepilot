@@ -61,7 +61,7 @@ const captureSourceLabel = (capture) => {
 
 // Full-size look before assigning/unlinking — stops misclicks turning into
 // wrong-game links, and is the manage surface for fixing them when they do.
-const CapturePreview = ({ capture, linked, gameName, onClose, onAssign, onDismiss, onHide }) => {
+const CapturePreview = ({ capture, linked, gameName, onClose, onAssign, onDismiss, onHide, onFileToNotes }) => {
   useEffect(() => {
     const onKey = (event) => {
       if (event.key === 'Escape') onClose();
@@ -115,6 +115,19 @@ const CapturePreview = ({ capture, linked, gameName, onClose, onAssign, onDismis
               Hide from GamePilot
             </button>
           )}
+          {onFileToNotes && (
+            <button
+              type="button"
+              className="capture-preview-btn"
+              onClick={() => {
+                onFileToNotes(capture);
+                onClose();
+              }}
+              title="Append this capture to the game's field notes"
+            >
+              File to notes
+            </button>
+          )}
           <button type="button" className="capture-preview-btn" onClick={() => GameCapturesService.open(capture)}>
             Open file
           </button>
@@ -127,7 +140,7 @@ const CapturePreview = ({ capture, linked, gameName, onClose, onAssign, onDismis
   );
 };
 
-export default function GameCapturesRow({ gameName, library = [] }) {
+export default function GameCapturesRow({ gameName, library = [], onFileCapture }) {
   const [captures, setCaptures] = useState([]);
   const [unmatchedRecorder, setUnmatchedRecorder] = useState([]);
   const [unmatchedShots, setUnmatchedShots] = useState([]);
@@ -284,6 +297,7 @@ export default function GameCapturesRow({ gameName, library = [] }) {
           onAssign={assign}
           onDismiss={dismiss}
           onHide={hide}
+          onFileToNotes={onFileCapture}
         />
       )}
     </div>

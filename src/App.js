@@ -212,6 +212,7 @@ function AppContent() {
     handleAddSessionNote,
     handleTogglePlayedElsewhere,
     handleSetMetadataOverride,
+    handlePlaythroughsChanged,
   } = useLibraryCuration({ library, setLibrary, saveLibrary, toastSuccess });
 
   return (
@@ -398,6 +399,7 @@ function AppContent() {
                     onAddSessionNote={handleAddSessionNote}
                     onTogglePlayedElsewhere={handleTogglePlayedElsewhere}
                     onUpdateMetadata={handleSetMetadataOverride}
+                    onPlaythroughsChanged={handlePlaythroughsChanged}
                     loading={loading}
                   />
                   <BackToTop />
@@ -503,6 +505,7 @@ function AppContent() {
                     onAddSessionNote={handleAddSessionNote}
                     onTogglePlayedElsewhere={handleTogglePlayedElsewhere}
                     onUpdateMetadata={handleSetMetadataOverride}
+                    onPlaythroughsChanged={handlePlaythroughsChanged}
                   />
                   <BackToTop />
                 </RouteErrorBoundary>

@@ -5,6 +5,7 @@
  */
 
 import StorageService from './StorageService';
+import PlaythroughService from './PlaythroughService';
 
 const KEYS = {
   collections: 'userCollectionsV1',
@@ -464,6 +465,7 @@ function enrichGame(game) {
   const duplicatePrimary = getMergedGameKey(key);
   const playedElsewhere = isPlayedElsewhere(key);
   const metadataOverride = getMetadataOverride(key);
+  const playthroughs = PlaythroughService.getLibrarySummary(key);
 
   const metadataPatch = {};
   if (metadataOverride) {
@@ -508,6 +510,11 @@ function enrichGame(game) {
     isDuplicateMerged: duplicatePrimary !== key,
     duplicatePrimaryKey: duplicatePrimary,
     playedElsewhere,
+    manualPlaytimeMinutes: playthroughs.manualPlaytimeMinutes,
+    playthroughCount: playthroughs.playthroughCount,
+    activePlaythroughId: playthroughs.activePlaythroughId,
+    activePlaythroughName: playthroughs.activePlaythroughName,
+    pendingStoreHourCount: playthroughs.pendingStoreHourCount,
     ...metadataPatch,
   };
 }

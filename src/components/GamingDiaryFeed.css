@@ -108,6 +108,14 @@
   color: #ffc24b;
 }
 
+.gaming-diary-icon-runend {
+  color: var(--accent-color, #ff8c1a);
+}
+
+.gaming-diary-icon-milestone {
+  color: #b48cff;
+}
+
 .gaming-diary-body {
   min-width: 0;
 }

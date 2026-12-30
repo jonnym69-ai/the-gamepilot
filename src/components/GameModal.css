@@ -1226,3 +1226,311 @@
   border-color: var(--accent-color, #ff8c1a);
   background: rgba(255, 255, 255, 0.09);
 }
+
+/* Field notes + playthroughs panels */
+.game-field-notes-hint,
+.game-playthroughs-hint,
+.game-playthroughs-empty,
+.game-playthroughs-unassigned {
+  color: rgba(255, 255, 255, 0.55);
+  font-size: 0.8rem;
+  line-height: 1.5;
+  margin: 0 0 12px 0;
+}
+.game-field-notes-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(0, 0, 0, 0.25);
+  color: #e8eaf0;
+  font: inherit;
+  font-size: 0.85rem;
+  line-height: 1.5;
+  resize: vertical;
+  min-height: 90px;
+}
+.game-field-notes-input:focus {
+  outline: none;
+  border-color: var(--accent-primary, #ff6b35);
+}
+.game-field-notes-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  flex-wrap: wrap;
+}
+.game-field-notes-cancel {
+  opacity: 0.75;
+}
+.game-field-notes-status {
+  color: rgba(255, 255, 255, 0.45);
+  font-size: 0.72rem;
+}
+
+.game-playthroughs-active {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 12px 0;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: rgba(255, 107, 53, 0.12);
+  border: 1px solid rgba(255, 107, 53, 0.35);
+  color: #ffd9c4;
+  font-size: 0.8rem;
+}
+.game-playthroughs-list {
+  list-style: none;
+  margin: 0 0 12px 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.game-playthrough-run {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+.game-playthrough-run.is-active {
+  border-color: rgba(255, 107, 53, 0.45);
+}
+.game-playthrough-run-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.game-playthrough-run-head strong {
+  color: #fff;
+  font-size: 0.9rem;
+}
+.game-playthrough-run-meta {
+  color: rgba(255, 255, 255, 0.55);
+  font-size: 0.75rem;
+}
+.game-playthrough-run-dates,
+.game-playthrough-run-note {
+  margin: 4px 0 0 0;
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 0.75rem;
+}
+.game-playthrough-run-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  flex-wrap: wrap;
+}
+.game-playthrough-run-actions select,
+.game-playthrough-edit input,
+.game-playthrough-edit select {
+  padding: 5px 8px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(0, 0, 0, 0.3);
+  color: #e8eaf0;
+  font: inherit;
+  font-size: 0.78rem;
+}
+.game-playthrough-run-actions .export-button {
+  padding: 5px 10px;
+  font-size: 0.75rem;
+}
+.game-playthrough-run-actions .export-button.danger {
+  border-color: rgba(255, 90, 90, 0.5);
+  color: #ffb4b4;
+}
+.game-playthrough-edit {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 8px;
+}
+.game-playthrough-edit-actions {
+  display: flex;
+  gap: 6px;
+  margin-top: 2px;
+}
+.game-playthrough-edit-actions .export-button {
+  padding: 5px 10px;
+  font-size: 0.75rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.game-playthrough-new-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.game-playthrough-new {
+  margin-top: 10px;
+  padding: 10px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px dashed rgba(255, 255, 255, 0.15);
+}
+
+/* Milestones panel */
+.game-milestone-form {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+.game-milestone-form select,
+.game-milestone-form input {
+  padding: 6px 10px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(0, 0, 0, 0.3);
+  color: #e8eaf0;
+  font: inherit;
+  font-size: 0.8rem;
+}
+.game-milestone-form input {
+  flex: 1;
+  min-width: 160px;
+}
+.game-milestone-form .export-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 12px;
+  font-size: 0.78rem;
+}
+.game-milestones-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 220px;
+  overflow-y: auto;
+}
+.game-milestone-item {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  font-size: 0.8rem;
+}
+.game-milestone-type {
+  flex-shrink: 0;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(255, 107, 53, 0.15);
+  border: 1px solid rgba(255, 107, 53, 0.35);
+  color: #ffb98f;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.game-milestone-text {
+  flex: 1;
+  color: rgba(255, 255, 255, 0.85);
+  line-height: 1.4;
+}
+.game-milestone-run {
+  color: rgba(255, 255, 255, 0.5);
+  font-style: normal;
+}
+.game-milestone-delete {
+  flex-shrink: 0;
+  border: none;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.4);
+  font-size: 0.95rem;
+  cursor: pointer;
+  padding: 0 4px;
+  line-height: 1;
+}
+.game-milestone-delete:hover {
+  color: #ffb4b4;
+}
+.game-milestone-delete.confirm {
+  color: #ffb4b4;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+/* Review pros/cons */
+.review-proscons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+.review-column {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.review-column-label {
+  color: rgba(255, 255, 255, 0.55);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.review-line {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.review-line input {
+  flex: 1;
+  min-width: 0;
+  padding: 5px 8px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(0, 0, 0, 0.25);
+  color: #e8eaf0;
+  font: inherit;
+  font-size: 0.78rem;
+}
+.review-line-remove {
+  border: none;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.4);
+  font-size: 0.95rem;
+  cursor: pointer;
+  padding: 0 4px;
+  line-height: 1;
+}
+.review-line-remove:hover {
+  color: #ffb4b4;
+}
+.review-notes-input {
+  width: 100%;
+  box-sizing: border-box;
+  margin-bottom: 8px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(0, 0, 0, 0.25);
+  color: #e8eaf0;
+  font: inherit;
+  font-size: 0.8rem;
+  line-height: 1.5;
+  resize: vertical;
+}
+.review-copy {
+  align-self: flex-start;
+}
+@media (max-width: 640px) {
+  .review-proscons {
+    grid-template-columns: 1fr;
+  }
+}

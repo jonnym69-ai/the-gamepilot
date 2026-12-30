@@ -16,6 +16,9 @@ import {
   Pencil,
   MoreHorizontal,
   Send,
+  Repeat,
+  Plus,
+  Flag,
 } from 'lucide-react';
 import { LaunchSourceMenu } from './LaunchSourceMenu';
 import { formatPrice, parseSteamPrice, storePurchasePrice, getCurrentCurrency } from '../CurrencyConverter';
@@ -26,6 +29,8 @@ import ProfileService from '../services/ProfileService';
 import { GameCurationService } from '../services/GameCurationService';
 import { GameRatingService } from '../services/GameRatingService';
 import { PlaytimeAutoLogger } from '../services/PlaytimeAutoLogger';
+import PlaythroughService from '../services/PlaythroughService';
+import MilestoneService, { getMilestoneType } from '../services/MilestoneService';
 import HowLongToBeatService from '../services/HowLongToBeatService';
 import { RecommendationEngine } from '../services/RecommendationEngine';
 import { UserBehaviorProfile } from '../services/UserBehaviorProfile';
@@ -80,6 +85,28 @@ const REPLAY_INTENT_OPTIONS = ['none', 'soon', 'active', 'finished', 'endless'];
 const RATING_PRESETS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 const RATING_TAG_SUGGESTIONS = GameRatingService.getDefaultTags();
 
+const formatRunMinutes = (minutes) => {
+  const total = Math.max(0, Number(minutes) || 0);
+  if (total <= 0) return '0m';
+  if (total < 60) return `${Math.round(total)}m`;
+  const hours = total / 60;
+  return `${hours >= 10 ? Math.round(hours) : hours.toFixed(1)}h`;
+};
+
+const hoursToMinutes = (value) => {
+  const hours = Number(value);
+  return Number.isFinite(hours) && hours > 0 ? Math.round(hours * 60) : 0;
+};
+
+const RUN_END_STATUSES = [
+  { value: 'completed', label: 'Completed' },
+  { value: 'beaten', label: 'Beaten' },
+  { value: 'shelved', label: 'Shelved' },
+  { value: 'abandoned', label: 'Abandoned' },
+];
+
+const RUN_PLATFORM_OPTIONS = ['PC', 'Steam', 'Epic', 'GOG', 'Xbox', 'PlayStation', 'Switch', 'Other'];
+
 const getRatingLabel = (value) => {
   if (!value) return 'Not rated yet';
   if (value >= 9) return 'All-time favourite';
@@ -112,6 +139,7 @@ const GameModal = ({
   onAddSessionNote,
   onTogglePlayedElsewhere,
   onUpdateMetadata,
+  onPlaythroughsChanged,
 }) => {
   const { success: toastSuccess, error: toastError } = useToast();
   const [gameDetails, setGameDetails] = useState(null);
@@ -132,6 +160,9 @@ const GameModal = ({
   const [wouldReplay, setWouldReplay] = useState(null);
   const [tags, setTags] = useState([]);
   const [tagInput, setTagInput] = useState('');
+  const [prosLines, setProsLines] = useState([]);
+  const [consLines, setConsLines] = useState([]);
+  const [reviewNotes, setReviewNotes] = useState('');
   const [saveState, setSaveState] = useState('idle');
   const [selectedControlIndex, setSelectedControlIndex] = useState(0);
   const [collections] = useState(() => GameCurationService.getCollections());
@@ -147,6 +178,32 @@ const GameModal = ({
   const [overflowOpen, setOverflowOpen] = useState(false);
   const overflowRef = useRef(null);
 
+  // Field notes — the user's own notebook text (librarianNotesV1), kept as a
+  // draft so typing doesn't fight the library round-trip.
+  const [notesDraft, setNotesDraft] = useState(game?.userNotes || '');
+  const [notesDirty, setNotesDirty] = useState(false);
+
+  // Playthroughs — named runs. Sessions opt in via the active run; manual
+  // hours/dates cover play that happened outside GamePilot.
+  const [playthroughRefresh, setPlaythroughRefresh] = useState(0);
+  const [newRunOpen, setNewRunOpen] = useState(false);
+  const [newRunName, setNewRunName] = useState('');
+  const [newRunPlatform, setNewRunPlatform] = useState('');
+  const [newRunManualHours, setNewRunManualHours] = useState('');
+  const [newRunStartDate, setNewRunStartDate] = useState('');
+  const [newRunEndDate, setNewRunEndDate] = useState('');
+  const [newRunNote, setNewRunNote] = useState('');
+  const [editingRunId, setEditingRunId] = useState(null);
+  const [editRunDraft, setEditRunDraft] = useState(null);
+  const [confirmDeleteRunId, setConfirmDeleteRunId] = useState(null);
+  const [endStatusByRun, setEndStatusByRun] = useState({});
+
+  // Milestones — user-declared story beats (bosses, choices, endings…).
+  const [milestones, setMilestones] = useState([]);
+  const [milestoneType, setMilestoneType] = useState('moment');
+  const [milestoneText, setMilestoneText] = useState('');
+  const [confirmDeleteMilestoneId, setConfirmDeleteMilestoneId] = useState(null);
+
   useEffect(() => {
     if (!isOpen || !game) return undefined;
     const refresh = () => setSessionHistory(SessionRepository.getSessionHistory());
@@ -157,6 +214,248 @@ const GameModal = ({
   }, [isOpen, game]);
 
   const sessionContext = useMemo(() => getGameSessionContext(game, sessionHistory), [game, sessionHistory]);
+
+  const playthroughView = useMemo(() => {
+    const empty = {
+      runs: [],
+      unassigned: { sessionCount: 0, trackedMinutes: 0 },
+      activeRunId: null,
+      manualTotalMinutes: 0,
+      pendingStoreHours: [],
+    };
+    if (!game?.name) return empty;
+    try {
+      const view = PlaythroughService.getGamePlaythroughs(game.name, { sessions: sessionHistory });
+      view.pendingStoreHours = PlaythroughService.listPendingStoreHours(game.name);
+      return view;
+    } catch {
+      return empty;
+    }
+    // playthroughRefresh forces a re-read after local mutations.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [game?.name, sessionHistory, playthroughRefresh]);
+
+  // Keep the notes draft in sync with the library unless the user is editing.
+  useEffect(() => {
+    if (!notesDirty) setNotesDraft(game?.userNotes || '');
+  }, [game?.name, game?.userNotes, notesDirty]);
+
+  const refreshPlaythroughs = useCallback(() => {
+    setPlaythroughRefresh((value) => value + 1);
+    if (game?.name && typeof onPlaythroughsChanged === 'function') onPlaythroughsChanged(game.name);
+  }, [game?.name, onPlaythroughsChanged]);
+
+  const resetNewRunForm = useCallback(() => {
+    setNewRunName('');
+    setNewRunPlatform('');
+    setNewRunManualHours('');
+    setNewRunStartDate('');
+    setNewRunEndDate('');
+    setNewRunNote('');
+    setNewRunOpen(false);
+  }, []);
+
+  const handleCreateRun = useCallback(() => {
+    if (!game?.name) return;
+    const name = newRunName.trim() || `Playthrough ${playthroughView.runs.length + 1}`;
+    const run = PlaythroughService.createRun(game.name, {
+      name,
+      platform: newRunPlatform,
+      note: newRunNote,
+      manual: {
+        minutes: hoursToMinutes(newRunManualHours),
+        startDate: newRunStartDate || null,
+        endDate: newRunEndDate || null,
+      },
+    });
+    resetNewRunForm();
+    refreshPlaythroughs();
+    if (toastSuccess) toastSuccess(`Playthrough “${run.name}” started — new sessions join it.`);
+  }, [
+    game?.name,
+    newRunName,
+    newRunPlatform,
+    newRunNote,
+    newRunManualHours,
+    newRunStartDate,
+    newRunEndDate,
+    playthroughView.runs.length,
+    resetNewRunForm,
+    refreshPlaythroughs,
+    toastSuccess,
+  ]);
+
+  const handleSetActiveRun = useCallback(
+    (runId) => {
+      if (!game?.name) return;
+      if (runId == null) {
+        PlaythroughService.setActiveRun(game.name, null);
+      } else {
+        PlaythroughService.setActiveRun(game.name, runId);
+      }
+      refreshPlaythroughs();
+    },
+    [game?.name, refreshPlaythroughs]
+  );
+
+  const handleEndRun = useCallback(
+    (runId) => {
+      if (!game?.name) return;
+      const status = endStatusByRun[runId] || 'completed';
+      PlaythroughService.endRun(game.name, runId, { status });
+      refreshPlaythroughs();
+      if (toastSuccess) toastSuccess('Playthrough ended.');
+    },
+    [game?.name, endStatusByRun, refreshPlaythroughs, toastSuccess]
+  );
+
+  const handleDeleteRun = useCallback(
+    (runId) => {
+      if (!game?.name) return;
+      if (confirmDeleteRunId !== runId) {
+        setConfirmDeleteRunId(runId);
+        return;
+      }
+      PlaythroughService.deleteRun(game.name, runId);
+      setConfirmDeleteRunId(null);
+      setEditingRunId(null);
+      refreshPlaythroughs();
+    },
+    [game?.name, confirmDeleteRunId, refreshPlaythroughs]
+  );
+
+  const handleReopenRun = useCallback(
+    (runId) => {
+      if (!game?.name) return;
+      PlaythroughService.reopenRun(game.name, runId);
+      refreshPlaythroughs();
+    },
+    [game?.name, refreshPlaythroughs]
+  );
+
+  const startEditRun = useCallback((run) => {
+    setEditingRunId(run.id);
+    setEditRunDraft({
+      name: run.name || '',
+      platform: run.platform || '',
+      manualHours: run.manual?.minutes ? String(run.manual.minutes / 60) : '',
+      startDate: run.manual?.startDate || '',
+      endDate: run.manual?.endDate || '',
+      note: run.note || '',
+    });
+    setConfirmDeleteRunId(null);
+  }, []);
+
+  const saveEditRun = useCallback(() => {
+    if (!game?.name || !editingRunId || !editRunDraft) return;
+    PlaythroughService.updateRun(game.name, editingRunId, {
+      name: editRunDraft.name,
+      platform: editRunDraft.platform,
+      note: editRunDraft.note,
+      manual: {
+        minutes: hoursToMinutes(editRunDraft.manualHours),
+        startDate: editRunDraft.startDate || null,
+        endDate: editRunDraft.endDate || null,
+      },
+    });
+    setEditingRunId(null);
+    setEditRunDraft(null);
+    refreshPlaythroughs();
+    if (toastSuccess) toastSuccess('Playthrough updated.');
+  }, [game?.name, editingRunId, editRunDraft, refreshPlaythroughs, toastSuccess]);
+
+  // Store-reported hours that lost the cross-store max() merge become their
+  // own ended run — "Steam 90h + Xbox 24h" — or can be dismissed.
+  const handleAddStoreHoursAsRun = useCallback(
+    (entry) => {
+      if (!game?.name || !entry) return;
+      const run = PlaythroughService.createRun(game.name, {
+        name: `${entry.platform} playthrough`,
+        platform: entry.platform,
+        note: `Hours reported by ${entry.platform}${entry.lastPlayed ? ` — last played ${new Date(entry.lastPlayed).toLocaleDateString()}` : ''}.`,
+        manual: { minutes: entry.minutes },
+        activate: false,
+      });
+      PlaythroughService.endRun(game.name, run.id, { status: 'completed' });
+      PlaythroughService.consumeStoreHours(game.name, { platform: entry.platform, appid: entry.appid }, run.id);
+      refreshPlaythroughs();
+      if (toastSuccess) toastSuccess(`${entry.platform} hours saved as a playthrough.`);
+    },
+    [game?.name, refreshPlaythroughs, toastSuccess]
+  );
+
+  const handleDismissStoreHours = useCallback(
+    (entry) => {
+      if (!game?.name || !entry) return;
+      PlaythroughService.consumeStoreHours(game.name, { platform: entry.platform, appid: entry.appid });
+      refreshPlaythroughs();
+    },
+    [game?.name, refreshPlaythroughs]
+  );
+
+  const handleSaveNotes = useCallback(() => {
+    if (!game?.name || typeof onUpdateNotes !== 'function') return;
+    onUpdateNotes(game.name, notesDraft);
+    setNotesDirty(false);
+    if (toastSuccess) toastSuccess('Field notes saved.');
+  }, [game?.name, onUpdateNotes, notesDraft, toastSuccess]);
+
+  const handleFileCaptureToNotes = useCallback(
+    (capture) => {
+      if (!game?.name || typeof onUpdateNotes !== 'function') return;
+      const label = capture?.name || 'capture';
+      const stamp = capture?.capturedAt
+        ? new Date(capture.capturedAt).toLocaleDateString()
+        : new Date().toLocaleDateString();
+      const line = `- ${label} (captured ${stamp})`;
+      // notesDraft may hold unsaved edits — file on top of them so nothing is lost.
+      const base = (notesDraft || game?.userNotes || '').trim();
+      onUpdateNotes(game.name, base ? `${base}\n${line}` : line);
+      setNotesDraft((current) => {
+        const existing = (current || '').trim();
+        return existing ? `${existing}\n${line}` : line;
+      });
+      setNotesDirty(false);
+      if (toastSuccess) toastSuccess('Capture filed to field notes.');
+    },
+    [game?.name, game?.userNotes, notesDraft, onUpdateNotes, toastSuccess]
+  );
+
+  // Milestones reload when the game changes or after a mutation.
+  useEffect(() => {
+    setMilestones(game?.name ? MilestoneService.list(game.name) : []);
+    setMilestoneText('');
+    setConfirmDeleteMilestoneId(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [game?.name]);
+
+  const handleAddMilestone = useCallback(() => {
+    if (!game?.name || !milestoneText.trim()) return;
+    const activeRun = PlaythroughService.getActiveRun(game.name);
+    MilestoneService.add(game.name, {
+      type: milestoneType,
+      text: milestoneText,
+      playthroughId: activeRun?.id || null,
+      playthroughName: activeRun?.name || null,
+    });
+    setMilestoneText('');
+    setMilestones(MilestoneService.list(game.name));
+    if (toastSuccess) toastSuccess('Milestone logged.');
+  }, [game?.name, milestoneType, milestoneText, toastSuccess]);
+
+  const handleDeleteMilestone = useCallback(
+    (milestoneId) => {
+      if (!game?.name) return;
+      if (confirmDeleteMilestoneId !== milestoneId) {
+        setConfirmDeleteMilestoneId(milestoneId);
+        return;
+      }
+      MilestoneService.remove(game.name, milestoneId);
+      setConfirmDeleteMilestoneId(null);
+      setMilestones(MilestoneService.list(game.name));
+    },
+    [game?.name, confirmDeleteMilestoneId]
+  );
   const fetchedGameId = React.useRef(null);
   const modalBodyRef = useRef(null);
   const shareCardRef = useRef(null);
@@ -206,6 +505,9 @@ const GameModal = ({
       const ratingData = gameId ? GameRatingService.getRating(gameId) : null;
       setWouldReplay(ratingData?.wouldReplay ?? null);
       setTags(ratingData?.tags || []);
+      setProsLines(ratingData?.pros || []);
+      setConsLines(ratingData?.cons || []);
+      setReviewNotes(ratingData?.notes || '');
       setSelectedCollections(game.userCollections || []);
       setCompletionStatus(game.completionStatus || 'not-started');
       setCoverArtUrl(game.coverArtOverride || '');
@@ -229,14 +531,23 @@ const GameModal = ({
           value: finalRating,
           wouldReplay,
           tags,
+          notes: reviewNotes,
+          pros: prosLines,
+          cons: consLines,
         });
       }
       if (onUpdateRating) {
-        onUpdateRating(game.name, finalRating, finalReplayIntent, { wouldReplay, tags });
+        onUpdateRating(game.name, finalRating, finalReplayIntent, {
+          wouldReplay,
+          tags,
+          notes: reviewNotes,
+          pros: prosLines,
+          cons: consLines,
+        });
       }
       setSaveState('saved');
     },
-    [game, onUpdateRating, rating, replayIntent, wouldReplay, tags]
+    [game, onUpdateRating, rating, replayIntent, wouldReplay, tags, reviewNotes, prosLines, consLines]
   );
 
   const handleReplayIntentChange = useCallback((newIntent) => {
@@ -244,19 +555,70 @@ const GameModal = ({
     setSaveState('dirty');
   }, []);
 
+  const updateReviewLines = useCallback((setter, index, value) => {
+    setter((lines) => lines.map((line, i) => (i === index ? value : line)));
+    setSaveState('dirty');
+  }, []);
+
+  const removeReviewLine = useCallback((setter, index) => {
+    setter((lines) => lines.filter((_, i) => i !== index));
+    setSaveState('dirty');
+  }, []);
+
+  const addReviewLine = useCallback((setter) => {
+    setter((lines) => [...lines, '']);
+    setSaveState('dirty');
+  }, []);
+
+  // Copies the on-screen review (including unsaved edits) as plain text.
+  const handleCopyReview = useCallback(async () => {
+    const gameId = String(game?.appid || game?.name || '');
+    const stored = gameId ? GameRatingService.getRating(gameId) : null;
+    const text = GameRatingService.buildReviewText(game, {
+      ...(stored || {}),
+      value: rating || stored?.value || 0,
+      wouldReplay,
+      tags,
+      notes: reviewNotes,
+      pros: prosLines.filter((line) => line.trim()),
+      cons: consLines.filter((line) => line.trim()),
+    });
+    if (!text) return;
+    try {
+      await navigator.clipboard.writeText(text);
+      if (toastSuccess) toastSuccess('Review copied to clipboard.');
+    } catch {
+      if (toastError) toastError('Could not copy the review.');
+    }
+  }, [game, rating, wouldReplay, tags, reviewNotes, prosLines, consLines, toastSuccess, toastError]);
+
   const hasUnsavedRatingChanges = useMemo(() => {
     const gameId = String(game?.appid || game?.name || '');
     const ratingData = gameId ? GameRatingService.getRating(gameId) : null;
     const storedWouldReplay = ratingData?.wouldReplay ?? null;
     const storedTags = ratingData?.tags || [];
+    const storedPros = ratingData?.pros || [];
+    const storedCons = ratingData?.cons || [];
+    const storedNotes = ratingData?.notes || '';
     const tagsChanged = tags.length !== storedTags.length || tags.some((tag, index) => tag !== storedTags[index]);
+    const linesChanged = (a, b) =>
+      a.length !== b.length || a.some((line, index) => String(line).trim() !== String(b[index] || '').trim());
     return (
       Number(game?.userRating || 0) !== Number(rating || 0) ||
       (game?.replayIntent || 'none') !== replayIntent ||
       storedWouldReplay !== wouldReplay ||
-      tagsChanged
+      tagsChanged ||
+      linesChanged(
+        prosLines.filter((l) => l.trim()),
+        storedPros
+      ) ||
+      linesChanged(
+        consLines.filter((l) => l.trim()),
+        storedCons
+      ) ||
+      reviewNotes !== storedNotes
     );
-  }, [game, rating, replayIntent, wouldReplay, tags]);
+  }, [game, rating, replayIntent, wouldReplay, tags, prosLines, consLines, reviewNotes]);
 
   useEffect(() => {
     setGameDetails(null);
@@ -874,7 +1236,7 @@ const GameModal = ({
                     )}
                     <GameTrailersRow movies={gameDetails?.movies} label={`${game.name} trailers`} />
                     <LocalScreenshotsRow appid={steamAppid} gameName={game.name} />
-                    <GameCapturesRow gameName={game.name} library={library} />
+                    <GameCapturesRow gameName={game.name} library={library} onFileCapture={handleFileCaptureToNotes} />
                   </div>
 
                   {detailsError && (
@@ -987,6 +1349,49 @@ const GameModal = ({
                   <div className="game-info-panel">
                     <GameMemoirPanel game={game} library={library} />
                   </div>
+                  <div className="game-info-panel game-field-notes">
+                    <h3>
+                      <Pencil size={14} aria-hidden="true" /> Field notes
+                    </h3>
+                    <p className="game-field-notes-hint">
+                      Your notebook for this game — codes, builds, boss checklists, where you left off. Separate from
+                      session notes below.
+                    </p>
+                    <textarea
+                      className="game-field-notes-input"
+                      value={notesDraft}
+                      onChange={(e) => {
+                        setNotesDraft(e.target.value);
+                        setNotesDirty(true);
+                      }}
+                      placeholder="e.g. Whispering Cave: buy the Rusted Key before the bridge…"
+                      rows={5}
+                      aria-label={`Field notes for ${game.name}`}
+                    />
+                    <div className="game-field-notes-actions">
+                      <button
+                        type="button"
+                        className="export-button"
+                        onClick={handleSaveNotes}
+                        disabled={!notesDirty && notesDraft === (game?.userNotes || '')}
+                      >
+                        Save notes
+                      </button>
+                      {notesDirty && (
+                        <button
+                          type="button"
+                          className="export-button game-field-notes-cancel"
+                          onClick={() => {
+                            setNotesDraft(game?.userNotes || '');
+                            setNotesDirty(false);
+                          }}
+                        >
+                          Discard
+                        </button>
+                      )}
+                      {game?.userNotes ? <span className="game-field-notes-status">Saved to your library</span> : null}
+                    </div>
+                  </div>
                   <div className="game-info-panel">
                     <h3>Your sessions &amp; notes</h3>
                     {sessionContext.sessionCount > 0 ? (
@@ -1054,6 +1459,382 @@ const GameModal = ({
                             {new Date(note.at).toLocaleDateString()} — {note.text}
                           </li>
                         ))}
+                      </ul>
+                    )}
+                  </div>
+
+                  <div className="game-info-panel game-playthroughs">
+                    <h3>
+                      <Repeat size={14} aria-hidden="true" /> Playthroughs
+                    </h3>
+                    <p className="game-playthroughs-hint">
+                      Named runs of this game. The active run collects every new session — hours, dates and journal
+                      notes stay with it. Manual hours cover play outside GamePilot.
+                    </p>
+
+                    {playthroughView.activeRunId && (
+                      <p className="game-playthroughs-active">
+                        <Flag size={12} aria-hidden="true" /> Tracking:{' '}
+                        {playthroughView.runs.find((run) => run.id === playthroughView.activeRunId)?.name || 'run'} —
+                        the next session joins it.
+                      </p>
+                    )}
+
+                    {playthroughView.runs.length === 0 ? (
+                      <p className="game-playthroughs-empty">
+                        No playthroughs yet — everything so far counts as unassigned.
+                      </p>
+                    ) : (
+                      <ul className="game-playthroughs-list">
+                        {playthroughView.runs.map((run) => {
+                          const stats = run.stats || {};
+                          const isActive = run.id === playthroughView.activeRunId && !run.endedAt;
+                          const isEnded = Boolean(run.endedAt);
+                          const isEditing = editingRunId === run.id;
+                          return (
+                            <li key={run.id} className={`game-playthrough-run ${isActive ? 'is-active' : ''}`}>
+                              <div className="game-playthrough-run-head">
+                                <strong>{run.name}</strong>
+                                <span className="game-playthrough-run-meta">
+                                  {run.platform ? `${run.platform} · ` : ''}
+                                  {isActive
+                                    ? 'active'
+                                    : isEnded
+                                      ? `${run.status || 'ended'} ${run.endedAt ? `· ${new Date(run.endedAt).toLocaleDateString()}` : ''}`
+                                      : 'ended'}
+                                  {' · '}
+                                  {formatRunMinutes(stats.trackedMinutes)} tracked
+                                  {(stats.manualMinutes || 0) > 0
+                                    ? ` + ${formatRunMinutes(stats.manualMinutes)} manual`
+                                    : ''}
+                                </span>
+                              </div>
+                              {(run.manual?.startDate || run.manual?.endDate) && (
+                                <p className="game-playthrough-run-dates">
+                                  {run.manual.startDate || '?'} → {run.manual.endDate || '…'} (outside GamePilot)
+                                </p>
+                              )}
+                              {run.note ? <p className="game-playthrough-run-note">{run.note}</p> : null}
+
+                              {isEditing && editRunDraft ? (
+                                <div className="game-playthrough-edit">
+                                  <input
+                                    type="text"
+                                    value={editRunDraft.name}
+                                    onChange={(e) => setEditRunDraft({ ...editRunDraft, name: e.target.value })}
+                                    placeholder="Run name"
+                                    aria-label="Run name"
+                                  />
+                                  <select
+                                    value={editRunDraft.platform}
+                                    onChange={(e) => setEditRunDraft({ ...editRunDraft, platform: e.target.value })}
+                                    aria-label="Platform"
+                                  >
+                                    <option value="">Platform…</option>
+                                    {RUN_PLATFORM_OPTIONS.map((option) => (
+                                      <option key={option} value={option}>
+                                        {option}
+                                      </option>
+                                    ))}
+                                  </select>
+                                  <input
+                                    type="number"
+                                    min="0"
+                                    step="0.5"
+                                    value={editRunDraft.manualHours}
+                                    onChange={(e) => setEditRunDraft({ ...editRunDraft, manualHours: e.target.value })}
+                                    placeholder="Manual hours"
+                                    aria-label="Manual hours outside GamePilot"
+                                  />
+                                  <input
+                                    type="date"
+                                    value={editRunDraft.startDate}
+                                    onChange={(e) => setEditRunDraft({ ...editRunDraft, startDate: e.target.value })}
+                                    aria-label="Manual start date"
+                                  />
+                                  <input
+                                    type="date"
+                                    value={editRunDraft.endDate}
+                                    onChange={(e) => setEditRunDraft({ ...editRunDraft, endDate: e.target.value })}
+                                    aria-label="Manual end date"
+                                  />
+                                  <input
+                                    type="text"
+                                    value={editRunDraft.note}
+                                    onChange={(e) => setEditRunDraft({ ...editRunDraft, note: e.target.value })}
+                                    placeholder="Note (e.g. played on PS5)"
+                                    aria-label="Run note"
+                                  />
+                                  <div className="game-playthrough-edit-actions">
+                                    <button type="button" className="export-button" onClick={saveEditRun}>
+                                      Save
+                                    </button>
+                                    <button
+                                      type="button"
+                                      className="export-button game-field-notes-cancel"
+                                      onClick={() => {
+                                        setEditingRunId(null);
+                                        setEditRunDraft(null);
+                                      }}
+                                    >
+                                      Cancel
+                                    </button>
+                                  </div>
+                                </div>
+                              ) : (
+                                <div className="game-playthrough-run-actions">
+                                  {!isActive && !isEnded && (
+                                    <button
+                                      type="button"
+                                      className="export-button"
+                                      onClick={() => handleSetActiveRun(run.id)}
+                                    >
+                                      Track this run
+                                    </button>
+                                  )}
+                                  {isActive && (
+                                    <>
+                                      <select
+                                        value={endStatusByRun[run.id] || 'completed'}
+                                        onChange={(e) =>
+                                          setEndStatusByRun((current) => ({
+                                            ...current,
+                                            [run.id]: e.target.value,
+                                          }))
+                                        }
+                                        aria-label={`End status for ${run.name}`}
+                                      >
+                                        {RUN_END_STATUSES.map((status) => (
+                                          <option key={status.value} value={status.value}>
+                                            {status.label}
+                                          </option>
+                                        ))}
+                                      </select>
+                                      <button
+                                        type="button"
+                                        className="export-button"
+                                        onClick={() => handleEndRun(run.id)}
+                                      >
+                                        End run
+                                      </button>
+                                    </>
+                                  )}
+                                  {isEnded && (
+                                    <button
+                                      type="button"
+                                      className="export-button"
+                                      onClick={() => handleReopenRun(run.id)}
+                                    >
+                                      Resume
+                                    </button>
+                                  )}
+                                  <button type="button" className="export-button" onClick={() => startEditRun(run)}>
+                                    Edit
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className={`export-button ${confirmDeleteRunId === run.id ? 'danger' : ''}`}
+                                    onClick={() => handleDeleteRun(run.id)}
+                                  >
+                                    {confirmDeleteRunId === run.id ? 'Delete run?' : 'Delete'}
+                                  </button>
+                                </div>
+                              )}
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    )}
+
+                    {playthroughView.pendingStoreHours.length > 0 && (
+                      <div className="game-playthrough-store-hours">
+                        <p className="game-playthroughs-hint">
+                          Hours another store reported for this game — kept out of the total so nothing counts twice:
+                        </p>
+                        <ul className="game-playthroughs-list">
+                          {playthroughView.pendingStoreHours.map((entry, index) => (
+                            <li key={`${entry.platform}-${entry.appid || index}`} className="game-playthrough-run">
+                              <div className="game-playthrough-run-head">
+                                <strong>{entry.platform}</strong>
+                                <span className="game-playthrough-run-meta">
+                                  {formatRunMinutes(entry.minutes)}
+                                  {entry.lastPlayed
+                                    ? ` · last played ${new Date(entry.lastPlayed).toLocaleDateString()}`
+                                    : ''}
+                                </span>
+                              </div>
+                              <div className="game-playthrough-run-actions">
+                                <button
+                                  type="button"
+                                  className="export-button"
+                                  onClick={() => handleAddStoreHoursAsRun(entry)}
+                                >
+                                  Add as playthrough
+                                </button>
+                                <button
+                                  type="button"
+                                  className="export-button game-field-notes-cancel"
+                                  onClick={() => handleDismissStoreHours(entry)}
+                                >
+                                  Dismiss
+                                </button>
+                              </div>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+
+                    {playthroughView.unassigned.sessionCount > 0 && (
+                      <p className="game-playthroughs-unassigned">
+                        {playthroughView.unassigned.sessionCount} session
+                        {playthroughView.unassigned.sessionCount === 1 ? '' : 's'} (
+                        {formatRunMinutes(playthroughView.unassigned.trackedMinutes)}) not in a run.
+                      </p>
+                    )}
+                    {(playthroughView.manualTotalMinutes || 0) > 0 && (
+                      <p className="game-playthroughs-unassigned">
+                        {formatRunMinutes(playthroughView.manualTotalMinutes)} logged outside GamePilot count toward
+                        played time.
+                      </p>
+                    )}
+
+                    {newRunOpen ? (
+                      <div className="game-playthrough-edit game-playthrough-new">
+                        <input
+                          type="text"
+                          value={newRunName}
+                          onChange={(e) => setNewRunName(e.target.value)}
+                          placeholder="Run name — Blind, NG+, Hard mode…"
+                          aria-label="New playthrough name"
+                        />
+                        <select
+                          value={newRunPlatform}
+                          onChange={(e) => setNewRunPlatform(e.target.value)}
+                          aria-label="Platform"
+                        >
+                          <option value="">Platform…</option>
+                          {RUN_PLATFORM_OPTIONS.map((option) => (
+                            <option key={option} value={option}>
+                              {option}
+                            </option>
+                          ))}
+                        </select>
+                        <input
+                          type="number"
+                          min="0"
+                          step="0.5"
+                          value={newRunManualHours}
+                          onChange={(e) => setNewRunManualHours(e.target.value)}
+                          placeholder="Hours played elsewhere"
+                          aria-label="Hours played outside GamePilot"
+                        />
+                        <input
+                          type="date"
+                          value={newRunStartDate}
+                          onChange={(e) => setNewRunStartDate(e.target.value)}
+                          aria-label="Start date outside GamePilot"
+                        />
+                        <input
+                          type="date"
+                          value={newRunEndDate}
+                          onChange={(e) => setNewRunEndDate(e.target.value)}
+                          aria-label="End date outside GamePilot"
+                        />
+                        <input
+                          type="text"
+                          value={newRunNote}
+                          onChange={(e) => setNewRunNote(e.target.value)}
+                          placeholder="Note (optional)"
+                          aria-label="Playthrough note"
+                        />
+                        <div className="game-playthrough-edit-actions">
+                          <button type="button" className="export-button" onClick={handleCreateRun}>
+                            <Plus size={13} aria-hidden="true" /> Start playthrough
+                          </button>
+                          <button
+                            type="button"
+                            className="export-button game-field-notes-cancel"
+                            onClick={resetNewRunForm}
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        className="export-button game-playthrough-new-toggle"
+                        onClick={() => setNewRunOpen(true)}
+                      >
+                        <Plus size={13} aria-hidden="true" /> New playthrough
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="game-info-panel game-milestones">
+                    <h3>
+                      <Flag size={14} aria-hidden="true" /> Milestones
+                    </h3>
+                    <p className="game-playthroughs-hint">
+                      Mark the moments that mattered — a boss, a choice, an ending. They join your diary and chronicle.
+                    </p>
+                    <div className="game-milestone-form">
+                      <select
+                        value={milestoneType}
+                        onChange={(e) => setMilestoneType(e.target.value)}
+                        aria-label="Milestone type"
+                      >
+                        {MilestoneService.types().map((type) => (
+                          <option key={type.id} value={type.id}>
+                            {type.label}
+                          </option>
+                        ))}
+                      </select>
+                      <input
+                        type="text"
+                        value={milestoneText}
+                        onChange={(e) => setMilestoneText(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') handleAddMilestone();
+                        }}
+                        placeholder={getMilestoneType(milestoneType)?.hint || 'What happened?'}
+                        aria-label="Milestone text"
+                        maxLength={280}
+                      />
+                      <button
+                        type="button"
+                        className="export-button"
+                        onClick={handleAddMilestone}
+                        disabled={!milestoneText.trim()}
+                      >
+                        <Plus size={13} aria-hidden="true" /> Log it
+                      </button>
+                    </div>
+                    {milestones.length > 0 && (
+                      <ul className="game-milestones-list">
+                        {[...milestones].reverse().map((milestone) => {
+                          const type = getMilestoneType(milestone.type);
+                          return (
+                            <li key={milestone.id} className="game-milestone-item">
+                              <span className="game-milestone-type">{type?.label || milestone.type}</span>
+                              <span className="game-milestone-text">
+                                {milestone.text}
+                                {milestone.playthroughName ? (
+                                  <em className="game-milestone-run"> · {milestone.playthroughName}</em>
+                                ) : null}
+                              </span>
+                              <button
+                                type="button"
+                                className={`game-milestone-delete ${confirmDeleteMilestoneId === milestone.id ? 'confirm' : ''}`}
+                                onClick={() => handleDeleteMilestone(milestone.id)}
+                                aria-label={`Delete milestone: ${milestone.text}`}
+                              >
+                                {confirmDeleteMilestoneId === milestone.id ? 'Sure?' : '×'}
+                              </button>
+                            </li>
+                          );
+                        })}
                       </ul>
                     )}
                   </div>
@@ -1252,6 +2033,86 @@ const GameModal = ({
                             Add
                           </button>
                         </div>
+                      </div>
+
+                      <div className="info-item review-control">
+                        <span className="info-label">Review</span>
+                        <div className="review-proscons">
+                          <div className="review-column">
+                            <span className="review-column-label">Liked</span>
+                            {prosLines.map((line, index) => (
+                              <div className="review-line" key={`pros-${index}`}>
+                                <input
+                                  type="text"
+                                  value={line}
+                                  maxLength={140}
+                                  placeholder="One thing you liked…"
+                                  aria-label={`Liked point ${index + 1}`}
+                                  onChange={(e) => updateReviewLines(setProsLines, index, e.target.value)}
+                                />
+                                <button
+                                  type="button"
+                                  className="review-line-remove"
+                                  onClick={() => removeReviewLine(setProsLines, index)}
+                                  aria-label="Remove liked point"
+                                >
+                                  ×
+                                </button>
+                              </div>
+                            ))}
+                            <button
+                              type="button"
+                              className="tag-add-button"
+                              onClick={() => addReviewLine(setProsLines)}
+                            >
+                              + Add
+                            </button>
+                          </div>
+                          <div className="review-column">
+                            <span className="review-column-label">Didn't like</span>
+                            {consLines.map((line, index) => (
+                              <div className="review-line" key={`cons-${index}`}>
+                                <input
+                                  type="text"
+                                  value={line}
+                                  maxLength={140}
+                                  placeholder="One thing you didn't like…"
+                                  aria-label={`Disliked point ${index + 1}`}
+                                  onChange={(e) => updateReviewLines(setConsLines, index, e.target.value)}
+                                />
+                                <button
+                                  type="button"
+                                  className="review-line-remove"
+                                  onClick={() => removeReviewLine(setConsLines, index)}
+                                  aria-label="Remove disliked point"
+                                >
+                                  ×
+                                </button>
+                              </div>
+                            ))}
+                            <button
+                              type="button"
+                              className="tag-add-button"
+                              onClick={() => addReviewLine(setConsLines)}
+                            >
+                              + Add
+                            </button>
+                          </div>
+                        </div>
+                        <textarea
+                          className="review-notes-input"
+                          value={reviewNotes}
+                          onChange={(e) => {
+                            setReviewNotes(e.target.value);
+                            setSaveState('dirty');
+                          }}
+                          placeholder="Review notes (optional) — shown when you copy the review"
+                          rows={2}
+                          aria-label="Review notes"
+                        />
+                        <button type="button" className="tag-add-button review-copy" onClick={handleCopyReview}>
+                          Copy review as text
+                        </button>
                       </div>
 
                       {gameDetails?.release_date && (

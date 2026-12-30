@@ -130,7 +130,30 @@ describe('buildChronicle', () => {
       startMs: at(2026, 6, 13, 20, 0).getTime(),
       endMs: at(2026, 6, 13, 20, 14).getTime(),
       minutes: 14,
+      captureCount: 0,
+      playthroughName: '',
     });
+  });
+
+  it('counts in-window recorder captures toward the month and narrates them', () => {
+    const sessions = [
+      {
+        gameName: 'Hades',
+        playtimeMinutes: 90,
+        startTime: '2026-07-10T20:00:00.000Z',
+        endTime: '2026-07-10T21:30:00.000Z',
+      },
+    ];
+    const captures = [
+      { source: 'gamepilot-auto', capturedAt: Date.parse('2026-07-10T21:35:00.000Z') }, // inside grace
+      { source: 'steam', capturedAt: Date.parse('2026-07-10T20:30:00.000Z') },
+      { source: 'windows-screenshots', capturedAt: Date.parse('2026-07-10T20:45:00.000Z') }, // never auto-counted
+      { source: 'gamebar', capturedAt: Date.parse('2026-07-20T20:00:00.000Z') }, // outside window
+    ];
+    const { facts, chapters } = buildChronicle(sessions, [], { captures });
+    expect(facts.totalCaptures).toBe(2);
+    expect(facts.perMonth[0].captureCount).toBe(2);
+    expect(chapters[0].paragraphs.join(' ')).toContain('The camera kept two frames in July.');
   });
 
   it('writes one chapter per month, oldest first, with game-led titles', () => {

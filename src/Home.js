@@ -536,6 +536,19 @@ function Home({
       completed: sessionCompleted,
     });
 
+    try {
+      SessionRepository.updateSessionEntry(
+        sessionFeedbackPrompt.sessionId,
+        { enjoyed },
+        {
+          gameName: sessionFeedbackPrompt.gameName,
+          endTime: sessionFeedbackPrompt.endTime,
+        }
+      );
+    } catch {
+      /* feedback stamp is best-effort */
+    }
+
     closeSessionFeedback();
   };
 

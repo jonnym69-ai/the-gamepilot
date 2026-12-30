@@ -274,6 +274,7 @@ function Library({
   onAddSessionNote = NOOP,
   onTogglePlayedElsewhere = NOOP,
   onUpdateMetadata = NOOP,
+  onPlaythroughsChanged = NOOP,
   searchQuery = '',
   setSearchQuery = NOOP,
   endSession = NOOP,
@@ -3171,6 +3172,7 @@ function Library({
           onAddSessionNote={onAddSessionNote}
           onTogglePlayedElsewhere={onTogglePlayedElsewhere}
           onUpdateMetadata={onUpdateMetadata}
+          onPlaythroughsChanged={onPlaythroughsChanged}
         />
       )}
       <div
