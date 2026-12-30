@@ -7,8 +7,8 @@
 A private, local-first gaming biography and launcher for Windows. Real sessions across Steam, Epic, GOG, Battle.net, itch, Xbox, emulators and manual installs — turned into eras, personas, memoirs, vitals, smart picks and shareable stories.
 
 <p>
-  <a href="https://github.com/jonnym69-ai/the-gamepilot/releases/latest">
-    <img src="https://img.shields.io/badge/Download-Windows%2010%2F11-0078D4?style=for-the-badge&logo=windows&logoColor=white" alt="Download for Windows">
+  <a href="https://github.com/jonnym69-ai/the-gamepilot/releases/latest/download/GamePilot-Setup.exe">
+    <img src="https://img.shields.io/badge/Download-Windows%2010%2F11-0078D4?style=for-the-badge&logo=windows&logoColor=white" alt="Download GamePilot-Setup.exe for Windows">
   </a>
   <a href="https://moz91.itch.io/gamepilot">
     <img src="https://img.shields.io/badge/Get%20it%20on-itch.io-FA5C5C?style=for-the-badge&logo=itchdotio&logoColor=white" alt="Get it on itch.io">
@@ -24,7 +24,7 @@ A private, local-first gaming biography and launcher for Windows. Real sessions 
 
 <img src="screenshots/today-header.png" alt="GamePilot Today view with streak, current era and weekly vitals" width="100%">
 
-*Last-seen captures and "where you left off" — see it in motion:*
+_Last-seen captures and "where you left off" — see it in motion:_
 
 ![GamePilot playthroughs, milestones and field notes demo](screenshots/gp-latest-feature.mov)
 
@@ -40,9 +40,12 @@ No account or analytics telemetry. Your library, sessions and biography are stor
 
 ## Download
 
-- **Windows:** [GamePilot-Setup.exe](https://github.com/jonnym69-ai/the-gamepilot/releases/latest) — Windows 10/11, auto-updates built in. SmartScreen will warn about the unsigned installer: **More info → Run anyway**.
-- **Linux:** paused — the Steam-only beta needs hardware validation, so no AppImage ships with the current release. The build stays in the tree (`npm run build-electron-linux`) if you want to try it yourself.
+- **Windows (direct):** [GamePilot-Setup.exe](https://github.com/jonnym69-ai/the-gamepilot/releases/latest/download/GamePilot-Setup.exe) — Windows 10/11, auto-updates built in. SmartScreen will warn about the unsigned installer: **More info → Run anyway**.
+- **winget / Scoop:** manifests are prepared in [`packaging/`](packaging/README.md) and submitted with each release — `winget install --id Moz.GamePilot` once accepted into winget-pkgs.
 - **itch.io:** <https://moz91.itch.io/gamepilot>
+- **Linux:** paused — the Steam-only beta needs hardware validation, so no AppImage ships with the current release. The build stays in the tree (`npm run build-electron-linux`) if you want to try it yourself.
+
+Manifests for winget and Scoop live in [`packaging/`](packaging/README.md) and are regenerated each release with `npm run packaging:manifests`.
 
 ## What it is
 
@@ -86,7 +89,7 @@ No account or analytics telemetry. Your library, sessions and biography are stor
 
 - Mood + time picks from your own library — with a reason attached, not a black box ("0 hours in Far Cry 6, because 'probably finished' is not a recognized status")
 - "Finishable this weekend" — backlog games whose remaining HowLongToBeat time fits the time you have
-- **Trending in your library** — live Steam player counts and global chart rank for games *you own*, not the store chart
+- **Trending in your library** — live Steam player counts and global chart rank for games _you own_, not the store chart
 - **Friends on this game** — compare your playtime with friends' public Steam libraries from any game's modal
 - **Opt-in notifications** — a toast when a friend starts a game you own, or a wishlisted game hits your target price
 
