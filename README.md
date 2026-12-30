@@ -86,7 +86,7 @@ No account or analytics telemetry. Your library, sessions and biography are stor
 
 - Mood + time picks from your own library — with a reason attached, not a black box ("0 hours in Far Cry 6, because 'probably finished' is not a recognized status")
 - "Finishable this weekend" — backlog games whose remaining HowLongToBeat time fits the time you have
-- **Trending in your library** — live Steam player counts and global chart rank for games _you own_, not the store chart
+- **Trending in your library** — live Steam player counts and global chart rank for games *you own*, not the store chart
 - **Friends on this game** — compare your playtime with friends' public Steam libraries from any game's modal
 - **Opt-in notifications** — a toast when a friend starts a game you own, or a wishlisted game hits your target price
 
