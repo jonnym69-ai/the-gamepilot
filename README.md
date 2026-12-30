@@ -24,7 +24,7 @@ A private, local-first gaming biography and launcher for Windows. Real sessions 
 
 <img src="screenshots/today-header.png" alt="GamePilot Today view with streak, current era and weekly vitals" width="100%">
 
-*Playthroughs, milestones and field notes — see them in motion:*
+*Last-seen captures and "where you left off" — see it in motion:*
 
 ![GamePilot playthroughs, milestones and field notes demo](screenshots/gp-latest-feature.mov)
 
