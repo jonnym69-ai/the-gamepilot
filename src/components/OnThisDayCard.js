@@ -13,7 +13,7 @@ export default function OnThisDayCard({ today = new Date() }) {
   const heading = result.exact ? 'On this day in gaming' : 'This week in gaming';
   const shareText = `${heading} — ${dateLabel}\n${result.events
     .map((item) => `• ${item.year}: ${item.event}`)
-    .join('\n')}\n\nTracked by GamePilot — your games have been recording your life.`;
+    .join('\n')}\n\nTracked by GamePilot — all your games, one story.`;
 
   return (
     <aside className="on-this-day" aria-label="Gaming history anniversaries">

@@ -2,7 +2,9 @@
 
 # GamePilot
 
-**Your games have been recording your life. GamePilot reads it back.**
+**All your games. One story.**
+
+_Unify every launcher, revisit your past playthroughs, and stop staring at an endless backlog._
 
 A private, local-first gaming biography and launcher for Windows. Real sessions across Steam, Epic, GOG, Battle.net, itch, Xbox, emulators and manual installs — turned into eras, personas, memoirs, vitals, smart picks and shareable stories.
 
@@ -24,7 +26,7 @@ A private, local-first gaming biography and launcher for Windows. Real sessions 
 
 <img src="screenshots/today-header.png" alt="GamePilot Today view with streak, current era and weekly vitals" width="100%">
 
-*Last-seen captures and "where you left off" — see it in motion:*
+_Last-seen captures and "where you left off" — see it in motion:_
 
 ![GamePilot last-seen captures demo](screenshots/gp-latest-feature.mov)
 

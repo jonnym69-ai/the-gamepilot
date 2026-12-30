@@ -10,7 +10,7 @@ const TOUR_STEPS = [
     selector: null,
     emoji: '🛩️',
     title: 'Welcome to GamePilot',
-    body: 'GamePilot is a private gaming historian. Your games have been recording your life — GamePilot reads it back as a biography, a persona, and champions for every week. Everything stays on your machine.',
+    body: 'GamePilot is a private gaming historian. All your games, one story — it reads your sessions back as a biography, a persona, and champions for every week. Everything stays on your machine.',
   },
   {
     selector: '.nav-search-pill',

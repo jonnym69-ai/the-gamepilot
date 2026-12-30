@@ -25,10 +25,7 @@ import './HomeDailyOverview.css';
 export const HOME_VIEWS = ['today', 'discover', 'activity', 'chronicle', 'identity', 'wishlist'];
 
 const VIEW_COPY = {
-  today: [
-    'Your games have been recording your life.',
-    'GamePilot reads it back — then helps you pick what plays next.',
-  ],
+  today: ['All your games. One story.', 'GamePilot reads it back — then helps you pick what plays next.'],
   discover: [
     'Find something worth exploring',
     'Rediscover something you own, see Epic giveaways, or choose by mood and time.',
