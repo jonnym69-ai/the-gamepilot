@@ -232,6 +232,35 @@ describe('buildChronicle', () => {
     expect(prologue.text).toBeNull();
   });
 
+  it('groups chapters into calendar-year volumes with sealed/current flags', () => {
+    const sessions = [
+      session('Hades', at(2025, 11, 20, 20), 120),
+      session('Hades', at(2026, 0, 5, 20), 90),
+      session('Celeste', at(2026, 5, 10, 20), 60),
+    ];
+    const { volumes, chapters } = buildChronicle(sessions, [], { now: at(2026, 6, 1, 12).getTime() });
+
+    expect(volumes).toHaveLength(2);
+    expect(volumes[0].year).toBe(2025);
+    expect(volumes[0].volumeNumber).toBe(1);
+    expect(volumes[0].isComplete).toBe(true);
+    expect(volumes[0].isCurrent).toBe(false);
+    expect(volumes[0].chapters.map((c) => c.key)).toEqual(['2025-12']);
+    expect(volumes[0].minutes).toBe(120);
+    expect(volumes[0].gameCount).toBe(1);
+    expect(volumes[0].dominantGame.name).toBe('Hades');
+
+    expect(volumes[1].year).toBe(2026);
+    expect(volumes[1].volumeNumber).toBe(2);
+    expect(volumes[1].isCurrent).toBe(true);
+    expect(volumes[1].isComplete).toBe(false);
+    expect(volumes[1].chapters.map((c) => c.key)).toEqual(['2026-01', '2026-06']);
+    expect(volumes[1].minutes).toBe(150);
+    expect(volumes[1].gameCount).toBe(2);
+    // Flat chapter list stays intact for existing consumers.
+    expect(chapters).toHaveLength(3);
+  });
+
   it('returns empty chapters for empty sessions and degrades gracefully when everything is empty', () => {
     const chronicle = buildChronicle([], []);
     expect(chronicle.chapters).toEqual([]);

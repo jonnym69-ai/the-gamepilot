@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { BookOpen, ChevronDown, ChevronLeft, ChevronRight, Download, Feather, ScrollText } from 'lucide-react';
+import { BookOpen, ChevronDown, ChevronLeft, ChevronRight, Download, Feather, ScrollText, X } from 'lucide-react';
 import SessionRepository from '../services/SessionRepository';
+import StorageService from '../services/StorageService';
 import { buildChronicle } from '../services/ChronicleService';
 import CurrentEraService from '../services/CurrentEraService';
 import PeriodChampionService from '../services/PeriodChampionService';
@@ -342,6 +343,50 @@ const ChronicleChapter = ({
   );
 };
 
+const DISMISSED_VOLUMES_KEY = 'chronicleVolumesDismissedV1';
+
+// One book spine on the shelf — tinted by the volume's dominant game art.
+const ChronicleSpine = ({ volume, libraryByName, onOpen }) => {
+  const dominantName = volume.dominantGame?.name;
+  const game = dominantName ? libraryByName.get(dominantName.toLowerCase()) : null;
+  const stub = dominantName ? { name: dominantName, platform: game?.platform } : null;
+  const bundle = resolveGameArtworkBundle(game || stub, { surface: 'hero' });
+  const placeholder = bundle.placeholder || (stub ? getGameArtworkPlaceholder({ game: stub, surface: 'hero' }) : null);
+  const summary = [
+    Number.isFinite(volume.minutes) && volume.minutes > 0 ? formatPlaytime(volume.minutes) : null,
+    volume.gameCount > 0 ? `${volume.gameCount} game${volume.gameCount === 1 ? '' : 's'}` : null,
+    volume.dominantGame?.displayName || volume.dominantGame?.name || null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+
+  return (
+    <button
+      type="button"
+      className={`chronicle-spine${volume.isCurrent ? ' is-current' : ''}${volume.isComplete ? ' is-complete' : ''}`}
+      onClick={onOpen}
+      aria-label={`Open Volume ${toRoman(volume.volumeNumber)}, ${volume.year}`}
+    >
+      {bundle.artwork && (
+        <LazyImage
+          src={bundle.artwork}
+          alt=""
+          placeholder={placeholder}
+          fallbackSrc={bundle.fallbackSrc}
+          gameName={dominantName}
+          platform={game?.platform}
+          className="chronicle-spine-img"
+        />
+      )}
+      <span className="chronicle-spine-body">
+        <span className="chronicle-spine-year">{volume.year}</span>
+        <span className="chronicle-spine-volume">Volume {toRoman(volume.volumeNumber)}</span>
+        <span className="chronicle-spine-summary">{summary}</span>
+      </span>
+    </button>
+  );
+};
+
 const ChronicleCard = ({ library = [], username = '' }) => {
   const sessions = useMemo(() => SessionRepository.getSessionHistory(), []);
   const [allCaptures, setAllCaptures] = useState([]);
@@ -368,25 +413,47 @@ const ChronicleCard = ({ library = [], username = '' }) => {
   const protagonist = useProtagonist();
   const [capturesByGame, setCapturesByGame] = useState(() => new Map());
 
-  // Book paging: null = the cover (title + contents); otherwise one leaf at
-  // a time — prologue first, then each month's chapter.
+  // Calendar-year volumes: multiple years render as a bookshelf; one year
+  // keeps the flat contents list. `activeVolumeYear` scopes the open book.
+  const volumes = useMemo(() => chronicle?.volumes || [], [chronicle]);
+  const multiVolume = volumes.length > 1;
+  const [activeVolumeYear, setActiveVolumeYear] = useState(null);
+  const [dismissedVolumeYears, setDismissedVolumeYears] = useState(() => {
+    try {
+      const stored = StorageService.get(DISMISSED_VOLUMES_KEY, []);
+      return Array.isArray(stored) ? stored : [];
+    } catch {
+      return [];
+    }
+  });
+  const visibleVolume = multiVolume ? volumes.find((volume) => volume.year === activeVolumeYear) : volumes[0];
+  const visibleChapters = useMemo(() => visibleVolume?.chapters || [], [visibleVolume]);
+
+  // Book paging: null = the cover (title + contents/shelf); otherwise one leaf
+  // at a time — prologue first (Volume I only), then each month's chapter.
   const pages = useMemo(() => {
     const list = [];
-    if (chronicle?.prologue?.exists) list.push({ type: 'prologue', key: 'prologue', folio: 'Prologue' });
-    (chronicle?.chapters || []).forEach((chapter, index) =>
+    const includePrologue = chronicle?.prologue?.exists && (!multiVolume || visibleVolume?.volumeNumber === 1);
+    if (includePrologue) list.push({ type: 'prologue', key: 'prologue', folio: 'Prologue' });
+    visibleChapters.forEach((chapter, index) =>
       list.push({ type: 'chapter', key: chapter.key, chapter, index, folio: `Chapter ${toRoman(index + 1)}` })
     );
     return list;
-  }, [chronicle]);
+  }, [chronicle, multiVolume, visibleVolume, visibleChapters]);
   const [pageIndex, setPageIndex] = useState(null);
   const [turnDir, setTurnDir] = useState('next');
   const activeChapterIndex = pages.findIndex((page) => page.type === 'chapter' && page.chapter.isCurrent);
   const continuePageIndex =
-    (chronicle?.chapters?.length || 0) <= 1 ? 0 : activeChapterIndex >= 0 ? activeChapterIndex : pages.length - 1;
+    visibleChapters.length <= 1 ? 0 : activeChapterIndex >= 0 ? activeChapterIndex : pages.length - 1;
 
   const openBook = (index) => {
     setTurnDir('next');
     setPageIndex(typeof index === 'number' ? index : continuePageIndex);
+  };
+  const openVolume = (year) => {
+    setActiveVolumeYear(year);
+    setTurnDir('next');
+    setPageIndex(0);
   };
   const turnPage = (delta) => {
     setPageIndex((current) => {
@@ -396,7 +463,10 @@ const ChronicleCard = ({ library = [], username = '' }) => {
       return next;
     });
   };
-  const closeBook = () => setPageIndex(null);
+  const closeBook = () => {
+    setPageIndex(null);
+    setActiveVolumeYear(null);
+  };
 
   useEffect(() => {
     if (pageIndex === null) return undefined;
@@ -453,9 +523,26 @@ const ChronicleCard = ({ library = [], username = '' }) => {
   const protagonistAccent = protagonist.visual?.accent;
   const firstYear = facts.firstSession?.startedAt ? new Date(facts.firstSession.startedAt).getFullYear() : null;
   const lastYear = facts.lastSessionAt ? new Date(facts.lastSessionAt).getFullYear() : null;
-  const volumeLabel = firstYear
-    ? `Volume I · ${firstYear}${lastYear && lastYear !== firstYear ? `–${lastYear}` : ''}`
-    : 'Volume I';
+  const volumeLabel = multiVolume
+    ? `Volumes I–${toRoman(volumes.length)} · ${firstYear ?? '?'}${lastYear && lastYear !== firstYear ? `–${lastYear}` : ''}`
+    : firstYear
+      ? `Volume ${visibleVolume ? toRoman(visibleVolume.volumeNumber) : 'I'} · ${firstYear}${lastYear && lastYear !== firstYear ? `–${lastYear}` : ''}`
+      : 'Volume I';
+
+  // A sealed volume (any year before the current one) gets a one-time "your
+  // {year} volume is complete" banner until dismissed per year.
+  const bannerVolume = volumes
+    .filter((volume) => volume.isComplete && !dismissedVolumeYears.includes(volume.year))
+    .sort((a, b) => b.year - a.year)[0];
+  const dismissVolumeBanner = (year) => {
+    const next = [...dismissedVolumeYears, year];
+    setDismissedVolumeYears(next);
+    try {
+      StorageService.set(DISMISSED_VOLUMES_KEY, next);
+    } catch {
+      /* dismissal is best-effort */
+    }
+  };
 
   const currentPage = pageIndex !== null ? pages[pageIndex] : null;
   const folioOf = (page) => (page?.type === 'prologue' ? 'Prologue' : page ? `Chapter ${toRoman(page.index + 1)}` : '');
@@ -492,9 +579,66 @@ const ChronicleCard = ({ library = [], username = '' }) => {
         <p className="chronicle-empty">The chronicle has not begun — play something and it will start writing.</p>
       )}
 
-      {!isEmpty && currentPage === null && (
+      {!isEmpty && currentPage === null && bannerVolume && (
+        <div className="chronicle-volume-banner" role="status">
+          <div className="chronicle-volume-banner-text">
+            <strong>Your {bannerVolume.year} volume is complete.</strong>
+            <span>
+              {[
+                Number.isFinite(bannerVolume.minutes) && bannerVolume.minutes > 0
+                  ? formatPlaytime(bannerVolume.minutes)
+                  : null,
+                bannerVolume.gameCount > 0 ? `${bannerVolume.gameCount} games` : null,
+                bannerVolume.dominantGame?.displayName || bannerVolume.dominantGame?.name || null,
+              ]
+                .filter(Boolean)
+                .join(' · ')}
+            </span>
+          </div>
+          <div className="chronicle-volume-banner-actions">
+            <button
+              type="button"
+              className="chronicle-volume-banner-read"
+              onClick={() => openVolume(bannerVolume.year)}
+            >
+              Read it
+            </button>
+            <button
+              type="button"
+              className="chronicle-volume-banner-dismiss"
+              onClick={() => dismissVolumeBanner(bannerVolume.year)}
+              aria-label={`Dismiss ${bannerVolume.year} volume notice`}
+            >
+              <X size={14} aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+      )}
+
+      {!isEmpty && currentPage === null && multiVolume && !activeVolumeYear && (
+        <div className="chronicle-shelf" aria-label="Chronicle volumes">
+          <span className="chronicle-contents-label">The bookshelf</span>
+          <div className="chronicle-shelf-row">
+            {volumes.map((volume) => (
+              <ChronicleSpine
+                key={volume.year}
+                volume={volume}
+                libraryByName={libraryByName}
+                onOpen={() => openVolume(volume.year)}
+              />
+            ))}
+          </div>
+        </div>
+      )}
+
+      {!isEmpty && currentPage === null && !(multiVolume && !activeVolumeYear) && (
         <nav className="chronicle-contents" aria-label="Chronicle contents">
-          <span className="chronicle-contents-label">Contents</span>
+          <span className="chronicle-contents-label">
+            Contents
+            {visibleVolume && multiVolume
+              ? ` · Volume ${toRoman(visibleVolume.volumeNumber)} · ${visibleVolume.year}`
+              : ''}
+          </span>
           <div className="chronicle-contents-list">
             {pages.map((page, index) => (
               <button type="button" key={page.key} onClick={() => openBook(index)}>
@@ -504,7 +648,7 @@ const ChronicleCard = ({ library = [], username = '' }) => {
           </div>
           {pages.length > 0 && (
             <button type="button" className="chronicle-open-book" onClick={() => openBook()}>
-              {(chronicle?.chapters?.length || 0) > 1 ? 'Continue the story' : 'Open the book'}
+              {visibleChapters.length > 1 ? 'Continue the story' : 'Open the book'}
             </button>
           )}
         </nav>
@@ -519,7 +663,10 @@ const ChronicleCard = ({ library = [], username = '' }) => {
             <button type="button" className="chronicle-book-back" onClick={closeBook}>
               ‹ Contents
             </button>
-            <span className="chronicle-folio">{folioOf(currentPage)}</span>
+            <span className="chronicle-folio">
+              {multiVolume && visibleVolume ? `Vol. ${toRoman(visibleVolume.volumeNumber)} · ` : ''}
+              {folioOf(currentPage)}
+            </span>
             <span className="chronicle-page-num">
               {pageIndex + 1} / {pages.length}
             </span>
@@ -534,7 +681,7 @@ const ChronicleCard = ({ library = [], username = '' }) => {
             ) : (
               <ChronicleChapter
                 chapter={currentPage.chapter}
-                previousChapter={currentPage.index > 0 ? chapters[currentPage.index - 1] : null}
+                previousChapter={currentPage.index > 0 ? visibleChapters[currentPage.index - 1] : null}
                 libraryByName={libraryByName}
                 capturesByGame={capturesByGame}
                 paged

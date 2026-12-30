@@ -170,6 +170,31 @@ test('pluralizes singular counts everywhere, including the share card', async ()
   expect(screen.getAllByText('1 game')).not.toHaveLength(0);
 });
 
+test('shows a bookshelf and a completion banner when history spans years', () => {
+  const currentYear = new Date().getFullYear();
+  const priorYear = currentYear - 1;
+  SessionRepository.getSessionHistory.mockReturnValue([
+    {
+      gameName: 'Hades',
+      playtimeMinutes: 120,
+      startTime: new Date(priorYear, 10, 20, 20).toISOString(),
+      endTime: new Date(priorYear, 10, 20, 22).toISOString(),
+    },
+    { ...at(6, 13, 300) },
+  ]);
+  render(<ChronicleCard library={library} username="Moz" />);
+
+  expect(screen.getByText(new RegExp(`Your ${priorYear} volume is complete`))).toBeInTheDocument();
+  const shelf = screen.getByLabelText('Chronicle volumes');
+  expect(within(shelf).getAllByRole('button')).toHaveLength(2);
+
+  fireEvent.click(screen.getByRole('button', { name: `Open Volume II, ${currentYear}` }));
+  expect(screen.getByText(new RegExp(`Vol\\. II · Chapter I`))).toBeInTheDocument();
+
+  fireEvent.click(screen.getByRole('button', { name: '‹ Contents' }));
+  expect(screen.getByLabelText('Chronicle volumes')).toBeInTheDocument();
+});
+
 test('exports a chapter as a finished image', async () => {
   render(<ChronicleCard library={library} username="Moz" />);
 

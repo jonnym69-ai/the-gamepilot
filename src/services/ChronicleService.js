@@ -974,6 +974,71 @@ const buildChapters = (facts, dated, now, options = {}) => {
   });
 };
 
+// Calendar-year volumes: chapters grouped by the year of their month. A
+// volume seals on Jan 1 — `isComplete` marks every year before the current
+// one, `isCurrent` the year containing `now`.
+const buildVolumes = (chapters, now) => {
+  const nowMs = eventTime(now) || Date.now();
+  const currentYear = new Date(nowMs).getFullYear();
+  const byYear = new Map();
+  chapters.forEach((chapter) => {
+    const year = chapter?.month?.year;
+    if (!year) return;
+    if (!byYear.has(year)) byYear.set(year, []);
+    byYear.get(year).push(chapter);
+  });
+
+  return [...byYear.keys()]
+    .sort((a, b) => a - b)
+    .map((year, index) => {
+      const volumeChapters = byYear.get(year);
+      const gameMinutes = new Map();
+      const gameNames = new Set();
+      let minutes = 0;
+      let sessions = 0;
+
+      volumeChapters.forEach((chapter) => {
+        minutes += chapter.month?.minutes || 0;
+        sessions += chapter.month?.sessions || 0;
+        (chapter.month?.receipts || []).forEach((receipt) => {
+          const key = String(receipt?.gameName || '')
+            .trim()
+            .toLowerCase();
+          if (!key) return;
+          gameNames.add(key);
+          const entry = gameMinutes.get(key) || {
+            name: receipt.gameName,
+            displayName: receipt.displayName || receipt.gameName,
+            minutes: 0,
+          };
+          entry.minutes += receipt.minutes || 0;
+          gameMinutes.set(key, entry);
+        });
+      });
+
+      const top = [...gameMinutes.values()].sort((a, b) => b.minutes - a.minutes || a.name.localeCompare(b.name))[0];
+
+      return {
+        year,
+        volumeNumber: index + 1,
+        chapters: volumeChapters,
+        minutes,
+        sessions,
+        gameCount: gameNames.size,
+        dominantGame: top
+          ? {
+              name: top.name,
+              displayName: top.displayName,
+              minutes: top.minutes,
+              share: minutes > 0 ? top.minutes / minutes : 0,
+            }
+          : null,
+        isCurrent: year === currentYear,
+        isComplete: year < currentYear,
+      };
+    });
+};
+
 // ---------------------------------------------------------------------------
 // Public API
 // ---------------------------------------------------------------------------
@@ -982,7 +1047,7 @@ const buildChapters = (facts, dated, now, options = {}) => {
  * Build the chronicle from session history + library.
  * @param {Array} sessions - SessionRepository.getSessionHistory() entries
  * @param {Array} library - library games (name/artwork/genres/imported playtime)
- * @returns {{ generatedAt: string, prologue: object, chapters: Array, facts: object }}
+ * @returns {{ generatedAt: string, prologue: object, chapters: Array, volumes: Array, facts: object }}
  */
 export const buildChronicle = (sessions, library, options = {}) => {
   const records = (Array.isArray(sessions) ? sessions : [])
@@ -994,11 +1059,13 @@ export const buildChronicle = (sessions, library, options = {}) => {
   const dated = records.filter((r) => r.sortMs > 0).sort((a, b) => a.sortMs - b.sortMs);
   const prologue = buildPrologue(facts.importedTotals);
   const chapters = dated.length === 0 ? [] : buildChapters(facts, dated, eventTime(options.now) || Date.now(), options);
+  const volumes = chapters.length === 0 ? [] : buildVolumes(chapters, options.now);
 
   return {
     generatedAt: new Date().toISOString(),
     prologue,
     chapters,
+    volumes,
     facts,
   };
 };
