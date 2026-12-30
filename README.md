@@ -24,7 +24,7 @@ A private, local-first gaming biography and launcher for Windows. Real sessions 
   <img src="https://img.shields.io/badge/license-MIT-green?style=flat-square" alt="MIT license">
 </p>
 
-<img src="screenshots/today-header.png" alt="GamePilot Today view with streak, current era and weekly vitals" width="100%">
+<img src="screenshots/readme-hero.jpg" alt="GamePilot — all your games, one story" width="100%">
 
 _Last-seen captures and "where you left off" — see it in motion:_
 
