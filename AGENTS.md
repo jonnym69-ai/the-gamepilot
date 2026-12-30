@@ -165,17 +165,18 @@ The typecheck command is optional for JS-only changes.
   `react-app`/`react-app/jest` preset names in `eslintConfig` resolve through
   that package. Do not let `eslint` drift to v9+ (flat-config only) without
   migrating the config.
-- Residual `npm audit` findings are all dev/build-time and unfixed upstream:
-  `braces` (jest/stylelint/electron-reloader glob matching — DoS needs hostile
-  glob input; these tools match fixed patterns), `elliptic` (transitive dep of
-  `vite-plugin-node-polyfills` via `node-stdlib-browser`; never imported —
-  `'crypto'` was removed from the polyfill `include` list so it is absent from
-  the shipped bundle), and `sprintf-js` (`electron-builder` build-time chain).
-  Two GitHub Dependabot alerts were triaged and dismissed as tolerable risk:
-  `minimatch` (medium, DoS via glob amplification — electron-builder/eslint/
-  jest transitive; only ever matches trusted internal glob patterns) and
-  `deepmerge` (low, prototype pollution, unpatched upstream — `jest-config`
-  merge of our own trusted test config). Neither ships in the app bundle.
+- Dependency audit state after the recent refresh: `npm audit --omit=dev`
+  reports only two moderate findings, both through `electron-updater` →
+  `semver@~7.7.3` (ReDoS in range parsing; upstream has not shipped a fixed
+  semver line yet — do not downgrade `electron-updater` to chase the audit's
+  `6.6.8` suggestion). Remaining `npm audit` items are dev/build/test-only:
+  electron-builder/tar/cross-spawn/`@electron/universal`, wait-on→axios,
+  jest/jsdom/parse5 and the jest glob/minimatch/test-exclude chains,
+  `postcss-selector-parser`, and the
+  `vite-plugin-node-polyfills`→`node-stdlib-browser`→`elliptic` chain
+  (`crypto` is not in the polyfill `include` list, so it is absent from the
+  shipped bundle). GitHub Dependabot will keep listing these dev/build/test
+  alerts; treat new runtime-dependency alerts as release blockers.
   Electron is at 44.x; `electron-reloader` stays at 1.x (v2 is ESM-only and
   requires Node 22; `electron.js` `require()`s it under
   `ELECTRON_ENABLE_RELOADER`).
