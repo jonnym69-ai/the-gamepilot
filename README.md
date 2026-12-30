@@ -24,6 +24,10 @@ A private, local-first gaming biography and launcher for Windows. Real sessions 
 
 <img src="screenshots/today-header.png" alt="GamePilot Today view with streak, current era and weekly vitals" width="100%">
 
+<em>Playthroughs, milestones and field notes — see them in motion:</em>
+
+![GamePilot playthroughs, milestones and field notes demo](screenshots/gp-latest-feature.mov)
+
 </div>
 
 Steam knows your lifetime hours. GOG knows your last-played date. Nobody keeps the part that matters: the Tuesday nights, the month a single game owned you, the backlog title you finally finished at 2 a.m.
