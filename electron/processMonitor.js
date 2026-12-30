@@ -6,7 +6,6 @@
  * / game-monitor-timeout events back to the renderer that requested the monitor.
  */
 
-const path = require('path');
 const si = require('systeminformation');
 
 const KNOWN_LAUNCHER_PROCESS_NAMES = new Set([
@@ -99,6 +98,14 @@ const normalizeMatcherValue = (value = '') =>
     .toLowerCase()
     .replace(/[^a-z0-9]/g, '');
 
+// path.basename only splits on the host separator — stored game paths are
+// often Windows-style even when the monitor runs elsewhere, so split on both.
+const baseNameAny = (value = '') => {
+  const str = String(value || '');
+  const idx = Math.max(str.lastIndexOf('/'), str.lastIndexOf('\\'));
+  return idx >= 0 ? str.slice(idx + 1) : str;
+};
+
 const tokenizeMatcherValue = (value = '') =>
   String(value)
     .toLowerCase()
@@ -131,13 +138,13 @@ const buildMonitorMatcher = (game = {}) => {
 
   return {
     resolvedExecutablePath,
-    executableName: resolvedExecutablePath ? path.basename(resolvedExecutablePath).toLowerCase() : '',
+    executableName: resolvedExecutablePath ? baseNameAny(resolvedExecutablePath).toLowerCase() : '',
     installDir,
     launchId,
     aumid,
     appid,
     romPath,
-    romName: romPath ? normalizeMatcherValue(path.basename(romPath)) : '',
+    romName: romPath ? normalizeMatcherValue(baseNameAny(romPath)) : '',
     nameSlug: normalizeMatcherValue(gameName),
     nameTokens: Array.from(new Set(tokenizeMatcherValue(gameName))),
   };

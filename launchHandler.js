@@ -319,25 +319,27 @@ class GameLauncher {
     const normalizedPlatform = this.normalizePlatform(game?.platform);
     console.log(`🚀 Launching ${game.name} (${normalizedPlatform})`);
 
-    if (!isLaunchPlatformSupported(normalizedPlatform)) {
-      return createLaunchResult(
-        false,
-        'unsupported',
-        `${normalizedPlatform || 'This platform'} is not supported in the Linux beta. GamePilot currently launches Steam games on Linux.`
-      );
-    }
-
     try {
       // Emulator games are identified by their launch data, not the platform
       // label — entries can carry 'Emulated' or a console name depending on
       // when they were scanned, and console-labelled ones fell through to
-      // "Unsupported platform" without ever launching.
+      // "Unsupported platform" without ever launching. They spawn a local
+      // executable, so they are not bound by the Linux store-launcher
+      // restriction checked below.
       if (
         normalizedPlatform === 'Emulated' ||
         game.romPath ||
         String(game.launchType || game.source || '').toLowerCase() === 'emulator'
       ) {
         return this.launchEmulated(game);
+      }
+
+      if (!isLaunchPlatformSupported(normalizedPlatform)) {
+        return createLaunchResult(
+          false,
+          'unsupported',
+          `${normalizedPlatform || 'This platform'} is not supported in the Linux beta. GamePilot currently launches Steam games on Linux.`
+        );
       }
 
       if (game.emulatorPath || game.emulator) {
