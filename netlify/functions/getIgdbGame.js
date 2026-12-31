@@ -9,9 +9,22 @@ const CORS_HEADERS = {
   'Access-Control-Allow-Methods': 'GET, OPTIONS',
 };
 
+// IGDB metadata is global and effectively static — 24h edge caching means
+// one user's lookup serves every client asking for the same game.
+const CDN_CACHE_SECONDS = 86400;
+
 const respond = (statusCode, body) => ({
   statusCode,
-  headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' },
+  headers: {
+    ...CORS_HEADERS,
+    'Content-Type': 'application/json',
+    ...(statusCode === 200
+      ? {
+          'Cache-Control': `public, max-age=${CDN_CACHE_SECONDS}`,
+          'Netlify-CDN-Cache-Control': `public, max-age=${CDN_CACHE_SECONDS}`,
+        }
+      : {}),
+  },
   body: JSON.stringify(body),
 });
 

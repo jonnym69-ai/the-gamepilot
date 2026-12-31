@@ -9,9 +9,22 @@ const CORS_HEADERS = {
   'Access-Control-Allow-Methods': 'GET, OPTIONS',
 };
 
+// 6min CDN TTL — comfortably outlives the client's 5min friends-watcher poll
+// cadence, so repeat polls are served at the edge without invoking the function.
+const CDN_CACHE_SECONDS = 360;
+
 const respond = (statusCode, body) => ({
   statusCode,
-  headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' },
+  headers: {
+    ...CORS_HEADERS,
+    'Content-Type': 'application/json',
+    ...(statusCode === 200
+      ? {
+          'Cache-Control': `public, max-age=${CDN_CACHE_SECONDS}`,
+          'Netlify-CDN-Cache-Control': `public, max-age=${CDN_CACHE_SECONDS}`,
+        }
+      : {}),
+  },
   body: JSON.stringify(body),
 });
 

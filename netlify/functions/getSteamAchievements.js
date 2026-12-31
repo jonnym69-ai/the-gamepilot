@@ -7,9 +7,21 @@ const CORS_HEADERS = {
   'Access-Control-Allow-Methods': 'GET, OPTIONS',
 };
 
+// Achievement unlocks change slowly; 1h edge caching dedupes repeat views.
+const CDN_CACHE_SECONDS = 3600;
+
 const respond = (statusCode, body) => ({
   statusCode,
-  headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' },
+  headers: {
+    ...CORS_HEADERS,
+    'Content-Type': 'application/json',
+    ...(statusCode === 200
+      ? {
+          'Cache-Control': `public, max-age=${CDN_CACHE_SECONDS}`,
+          'Netlify-CDN-Cache-Control': `public, max-age=${CDN_CACHE_SECONDS}`,
+        }
+      : {}),
+  },
   body: JSON.stringify(body),
 });
 
