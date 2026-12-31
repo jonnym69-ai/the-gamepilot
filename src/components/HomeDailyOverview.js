@@ -17,6 +17,7 @@ import GamingVitalsCard from './GamingVitalsCard';
 import FirstReadCard from './FirstReadCard';
 import ChronicleTeaserCard from './ChronicleTeaserCard';
 import BadgeDiscoveryCard from './BadgeDiscoveryCard';
+import CaptureIntroCard from './CaptureIntroCard';
 import LiveYearCard from './LiveYearCard';
 import DeepRunCard from './DeepRunCard';
 import WhatsNewCard from './WhatsNewCard';
@@ -216,6 +217,7 @@ export default function HomeDailyOverview({
             <ChronicleTeaserCard library={library} />
             <FirstReadCard library={library} />
             <BadgeDiscoveryCard library={library} />
+            <CaptureIntroCard />
             <GamingVitalsCard />
             <YearInReviewPromptCard library={library} />
             <EraTransitionCard />

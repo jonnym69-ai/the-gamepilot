@@ -55,6 +55,7 @@ import YouTubeVideosPanel from './YouTubeVideosPanel';
 import GameTrailersRow from './GameTrailersRow';
 import LocalScreenshotsRow from './LocalScreenshotsRow';
 import GameCapturesRow from './GameCapturesRow';
+import GameCapturesService from '../services/GameCapturesService';
 import PostComposerModal from './PostComposerModal';
 import GameMemoirPanel from './GameMemoirPanel';
 import FriendsPlayedPanel from './FriendsPlayedPanel';
@@ -744,6 +745,43 @@ const GameModal = ({
     return undefined;
   }, [isOpen, steamAppid, fetchGameDetails, detailsRetry]);
 
+  // Session captures join the screenshot carousel ahead of store shots —
+  // "where you left off" frames first, newest up to four. The library prop
+  // is read through a ref: callers that omit it get a fresh `[]` default
+  // each render, which would retrigger this effect forever.
+  const libraryRef = useRef(library);
+  libraryRef.current = library;
+  const [captureSlides, setCaptureSlides] = useState([]);
+  useEffect(() => {
+    let active = true;
+    setCaptureSlides([]);
+    const name = String(game?.name || '').trim();
+    if (!isOpen || !name) return undefined;
+    GameCapturesService.getForGame(name, { library: libraryRef.current })
+      .then(async (captures) => {
+        if (!active) return;
+        const latest = (Array.isArray(captures) ? captures : [])
+          .filter((capture) => Number.isFinite(capture?.capturedAt))
+          .sort((a, b) => b.capturedAt - a.capturedAt)
+          .slice(0, 4);
+        const resolved = await Promise.all(
+          latest.map(async (capture) => ({
+            capturedAt: capture.capturedAt,
+            src:
+              capture.kind === 'image'
+                ? await GameCapturesService.readImageDataUrl(capture)
+                : await GameCapturesService.getClipPosterFrame(capture, { maxWidth: 1400 }),
+          }))
+        );
+        if (active) setCaptureSlides(resolved.filter((slide) => slide.src));
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- library read via ref
+  }, [isOpen, game?.name]);
+
   const handleLaunchGame = useCallback(async () => {
     if (!game) return;
 
@@ -1126,6 +1164,16 @@ const GameModal = ({
   const resolvedMood = getResolvedMood(game);
   const fallbackOverview = `${game.name} is tracked in your ${platformLabel} library${resolvedMood ? ` and tagged for ${resolvedMood.toLowerCase()} sessions` : ''}.`;
   const playtimeHours = ((game.time_played || 0) / 60).toFixed(1);
+  const carouselItems = [
+    ...captureSlides.map((slide) => ({
+      path_full: slide.src,
+      path_thumbnail: slide.src,
+      isCapture: true,
+      capturedAt: slide.capturedAt,
+    })),
+    ...screenshots,
+  ];
+  const currentCarouselItem = carouselItems[currentScreenshot];
   const badgeProgress =
     game.badgeProgress || BadgeService.progress({ ...game, manualPlaytimeMinutes: game.manualPlaytimeMinutes });
   const earnedBadges = [
@@ -1230,27 +1278,39 @@ const GameModal = ({
               <div className="game-modal-layout">
                 <div className="game-modal-primary">
                   <div className="screenshots-section">
-                    {screenshots.length > 0 ? (
+                    {carouselItems.length > 0 ? (
                       <div className="screenshot-carousel">
                         <div className="screenshot-main">
                           <img
                             key={`main-screenshot-${currentScreenshot}`}
-                            src={screenshots[currentScreenshot]?.path_full}
-                            alt={`Screenshot ${currentScreenshot + 1}`}
+                            src={currentCarouselItem?.path_full}
+                            alt={
+                              currentCarouselItem?.isCapture
+                                ? `${game.name} capture`
+                                : `Screenshot ${currentScreenshot + 1}`
+                            }
                             className="screenshot-main-img"
                             onError={(e) => {
                               e.target.src = getGameArtworkPlaceholder({ game, surface: 'hero' });
                             }}
                           />
+                          {currentCarouselItem?.isCapture && (
+                            <span className="screenshot-capture-tag">
+                              Your capture
+                              {currentCarouselItem.capturedAt
+                                ? ` · ${new Date(currentCarouselItem.capturedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}`
+                                : ''}
+                            </span>
+                          )}
                         </div>
-                        {screenshots.length > 1 && (
+                        {carouselItems.length > 1 && (
                           <div className="screenshot-thumbnails">
-                            {screenshots.map((screenshot, index) => (
+                            {carouselItems.map((screenshot, index) => (
                               <img
                                 key={`${screenshot.path_thumbnail}-${index}`}
                                 src={screenshot.path_thumbnail}
-                                alt={`Thumbnail ${index + 1}`}
-                                className={`game-thumbnail ${index === currentScreenshot ? 'active' : ''}`}
+                                alt={screenshot.isCapture ? `Capture ${index + 1}` : `Thumbnail ${index + 1}`}
+                                className={`game-thumbnail ${screenshot.isCapture ? 'is-capture' : ''} ${index === currentScreenshot ? 'active' : ''}`}
                                 onClick={() => setCurrentScreenshot(index)}
                                 onError={(e) => {
                                   e.target.src = getGameArtworkPlaceholder({ game, surface: 'library_card' });

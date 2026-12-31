@@ -1,4 +1,4 @@
-import React, { useEffect, useId, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import { BookOpen, Image, LayoutGrid, Maximize2, RefreshCw, Trophy } from 'lucide-react';
 import DailySpotlightService from '../services/DailySpotlightService';
 import AchievementCompletionService from '../services/AchievementCompletionService';
@@ -6,6 +6,7 @@ import SteamAchievementsService from '../services/SteamAchievementsService';
 import { getDateKey } from '../services/DateKeyService';
 import { getBlendedPlaytimeMinutes, getLibraryRank, isTopShelfRank } from '../services/gameClassification';
 import { resolveGameArtworkBundle } from '../services/GameArtworkService';
+import GameCapturesService from '../services/GameCapturesService';
 import StorageService from '../services/StorageService';
 import LazyImage from './LazyImage';
 import './DailySpotlightCard.css';
@@ -66,6 +67,13 @@ const saveArtStyle = (surface, style) => {
 };
 
 const text = (value) => (typeof value === 'string' ? value.trim().slice(0, 160) : '');
+
+// Latest session capture joins the screenshot gallery as the first slide —
+// "from when you last played". Stale captures (>60 days) stay on the game
+// modal instead of decorating a daily card.
+const CAPTURE_MAX_AGE_MS = 60 * 24 * 60 * 60 * 1000;
+const formatCaptureDate = (ms) =>
+  new Date(ms).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
 const blurb = (value) => (typeof value === 'string' ? value.trim().slice(0, 320) : '');
 const names = (value) =>
   (Array.isArray(value) ? value : [value])
@@ -88,6 +96,7 @@ function SpotlightDetails({ game, day, rediscovery = false, reason = '', onLaunc
   const [status, setStatus] = useState('');
   const [refresh, setRefresh] = useState(0);
   const [currentScreenshot, setCurrentScreenshot] = useState(0);
+  const [captureSlide, setCaptureSlide] = useState(null);
   const [playersBusy, setPlayersBusy] = useState(false);
   const [achievements, setAchievements] = useState(null);
   const pickKey = DailySpotlightService.getKey(game);
@@ -160,6 +169,36 @@ function SpotlightDetails({ game, day, rediscovery = false, reason = '', onLaunc
     };
   }, [appid, enabled]);
 
+  // Latest attributed capture for the spotlighted game — resolved to an
+  // image/video poster data URL for the gallery slide. Library is read via
+  // ref: the `[]` default would otherwise retrigger this effect every render.
+  const libraryRef = useRef(library);
+  libraryRef.current = library;
+  useEffect(() => {
+    let active = true;
+    setCaptureSlide(null);
+    const name = text(game?.name || game?.title);
+    if (!name) return undefined;
+    GameCapturesService.getForGame(name, { library: libraryRef.current })
+      .then(async (captures) => {
+        if (!active) return;
+        const latest = (Array.isArray(captures) ? captures : [])
+          .filter((capture) => Number.isFinite(capture?.capturedAt))
+          .sort((a, b) => b.capturedAt - a.capturedAt)[0];
+        if (!latest || Date.now() - latest.capturedAt > CAPTURE_MAX_AGE_MS) return;
+        const src =
+          latest.kind === 'image'
+            ? await GameCapturesService.readImageDataUrl(latest)
+            : await GameCapturesService.getClipPosterFrame(latest, { maxWidth: 1400 });
+        if (active && src) setCaptureSlide({ src, capturedAt: latest.capturedAt });
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- library read via ref
+  }, [game?.name, game?.title]);
+
   const store = facts?.store;
   const players = facts?.players;
   const gameName = text(game.name || game.title);
@@ -193,8 +232,27 @@ function SpotlightDetails({ game, day, rediscovery = false, reason = '', onLaunc
     enabled && Array.isArray(store?.screenshots)
       ? store.screenshots.filter((image) => image?.path_full && image?.path_thumbnail).slice(0, 4)
       : [];
-  const selectedIndex = currentScreenshot < screenshots.length ? currentScreenshot : 0;
-  const screenshot = screenshots[selectedIndex];
+  const galleryItems = [
+    ...(captureSlide
+      ? [
+          {
+            path_full: captureSlide.src,
+            path_thumbnail: captureSlide.src,
+            isCapture: true,
+            capturedAt: captureSlide.capturedAt,
+            alt: `${gameName} capture from when you last played`,
+            caption: `Your capture · from when you last played ${formatCaptureDate(captureSlide.capturedAt)}`,
+          },
+        ]
+      : []),
+    ...screenshots.map((image, index) => ({
+      ...image,
+      alt: `${gameName} screenshot ${index + 1}`,
+      caption: `Steam screenshots · ${index + 1} / ${screenshots.length}`,
+    })),
+  ];
+  const selectedIndex = currentScreenshot < galleryItems.length ? currentScreenshot : 0;
+  const screenshot = galleryItems[selectedIndex];
   const mosaicSources = [artwork, fallbackSrc, ...screenshots.map((image) => image.path_full)].filter(
     (source, index, all) => typeof source === 'string' && source && all.indexOf(source) === index
   );
@@ -300,25 +358,24 @@ function SpotlightDetails({ game, day, rediscovery = false, reason = '', onLaunc
               />
             )}
           </div>
-          {screenshots.length > 0 && (
+          {galleryItems.length > 0 && (
             <div className="daily-spotlight-gallery">
               <div className="daily-spotlight-screenshot">
-                <LazyImage
-                  src={screenshot.path_full}
-                  placeholder={placeholder}
-                  alt={`${gameName} screenshot ${selectedIndex + 1}`}
-                />
+                <LazyImage src={screenshot.path_full} placeholder={placeholder} alt={screenshot.alt} />
+                {screenshot.isCapture && <span className="daily-spotlight-capture-tag">Your capture</span>}
               </div>
-              <p aria-live="polite">
-                Steam screenshots · {selectedIndex + 1} / {screenshots.length}
-              </p>
-              {screenshots.length > 1 && (
+              <p aria-live="polite">{screenshot.caption}</p>
+              {galleryItems.length > 1 && (
                 <div className="daily-spotlight-thumbnails" role="group" aria-label={`${gameName} screenshots`}>
-                  {screenshots.map((image, index) => (
+                  {galleryItems.map((image, index) => (
                     <button
                       key={`${image.path_full}-${index}`}
                       type="button"
-                      aria-label={`Show ${gameName} screenshot ${index + 1}`}
+                      aria-label={
+                        image.isCapture
+                          ? `Show ${gameName} capture from when you last played`
+                          : `Show ${gameName} screenshot ${index + 1}`
+                      }
                       aria-pressed={index === selectedIndex}
                       onClick={() => setCurrentScreenshot(index)}
                     >

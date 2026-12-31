@@ -257,6 +257,7 @@
   width: 100%;
 }
 .screenshot-main {
+  position: relative;
   width: 100%;
   height: 340px;
   border-radius: 16px;
@@ -264,6 +265,21 @@
   background: rgba(0, 0, 0, 0.3);
   box-shadow: 0 12px 24px rgba(0, 0, 0, 0.2);
   border: 1px solid rgba(255, 255, 255, 0.05);
+}
+.screenshot-capture-tag {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(10, 10, 14, 0.78);
+  border: 1px solid rgba(255, 200, 90, 0.45);
+  color: #ffd98a;
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  pointer-events: none;
 }
 .screenshot-main-img {
   width: 100%;
@@ -306,6 +322,9 @@
   opacity: 0.88;
   transform: translateY(-3px) scale(1.02);
   box-shadow: 0 8px 16px rgba(0, 0, 0, 0.25);
+}
+.game-thumbnail.is-capture {
+  border-color: rgba(255, 200, 90, 0.4);
 }
 .game-thumbnail.active {
   opacity: 1;
