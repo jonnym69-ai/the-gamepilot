@@ -14,6 +14,9 @@ import { describeContest, CONTEST_DRAMA_KINDS } from '../utils/contest';
 import { getMilestoneType } from './MilestoneService';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+// A persona that flips away inside this window was a classifier flicker,
+// not a life — too short to earn a "took the wheel" line in the chronicle.
+const MIN_PERSONA_DWELL_MS = 4 * DAY_MS;
 // Mirrors GameCapturesService.SESSION_GRACE_MS — recorder files land seconds
 // to minutes after the session's recorded end.
 const CAPTURE_SESSION_GRACE_MS = 15 * 60 * 1000;
@@ -481,11 +484,21 @@ const buildNarrativeEvents = (records, library, eraHistory, personaHistory = [],
   });
 
   // Persona flips: the first recorded persona is the baseline, not a "change",
-  // so only entries after it narrate as the player becoming someone new.
-  (Array.isArray(personaHistory) ? personaHistory : []).slice(1).forEach((persona) => {
-    const at = eventTime(persona?.since);
-    const label = String(persona?.label || '').trim();
-    if (at && label) events.push({ type: 'persona', at, label });
+  // so only entries after it narrate as the player becoming someone new. A
+  // persona's lifespan runs until the next entry's `since` — ones that flipped
+  // away inside MIN_PERSONA_DWELL_MS were classifier flickers (e.g. "chooses
+  // pain" ↔ "100%s everything" over a weekend), not chapter-worthy lives. The
+  // current persona has no successor, so it always narrates.
+  const personaEntries = (Array.isArray(personaHistory) ? personaHistory : [])
+    .map((persona) => ({
+      at: eventTime(persona?.since),
+      label: String(persona?.label || '').trim(),
+    }))
+    .filter((persona) => persona.at && persona.label);
+  personaEntries.slice(1).forEach((persona, index) => {
+    const next = personaEntries[index + 2];
+    if (next && next.at - persona.at < MIN_PERSONA_DWELL_MS) return;
+    events.push({ type: 'persona', at: persona.at, label: persona.label });
   });
 
   return events.sort((a, b) => a.at - b.at);
@@ -854,16 +867,24 @@ const ordinalSuffix = (n) => {
   return `${n}${['th', 'st', 'nd', 'rd'][n % 10] || 'th'}`;
 };
 
-// Badge crossings worth a clause in the month's prose — capped at three,
-// highest thresholds first, so a backfill month reads as a highlight reel
-// rather than a badge dump.
+// Badge crossings worth a clause in the month's prose — capped at three.
+// One mention per game+kind at its highest threshold: crossing 1,000 hours
+// already implies the 500-hour badge, so listing both is noise. Ordered by
+// when they were earned so same-month crossings read chronologically.
 const buildBadgeSentence = (events) => {
   if (!Array.isArray(events) || events.length === 0) return null;
-  const parts = events
+  const best = new Map();
+  events.forEach((event) => {
+    const key = `${event.kind}|${String(event.gameName || '').toLowerCase()}`;
+    const prev = best.get(key);
+    if (!prev || event.threshold > prev.threshold) best.set(key, event);
+  });
+  const parts = [...best.values()]
+    .sort((a, b) => Date.parse(a.earnedAt || 0) - Date.parse(b.earnedAt || 0))
     .slice(0, 3)
     .map((event) =>
       event.kind === 'hour'
-        ? `${event.gameName} crossed the ${event.threshold}-hour mark`
+        ? `${event.gameName} crossed the ${event.threshold.toLocaleString('en-US')}-hour mark`
         : `${event.gameName} notched its ${ordinalSuffix(event.threshold)} launch`
     );
   return `${capitalize(parts.join('; '))}.`;

@@ -275,6 +275,24 @@ describe('buildChronicle', () => {
     expect(prose).not.toContain('10th launch');
   });
 
+  it('mentions only the highest badge threshold per game per month', () => {
+    const sessions = [session('Rust', at(2026, 5, 10, 20), 60)];
+    const { chapters } = buildChronicle(sessions, [], {
+      badgeEvents: [
+        { kind: 'hour', threshold: 500, earnedAt: new Date(2026, 5, 3, 12).toISOString(), gameName: 'Rust' },
+        { kind: 'hour', threshold: 1000, earnedAt: new Date(2026, 5, 20, 12).toISOString(), gameName: 'Rust' },
+        { kind: 'hour', threshold: 250, earnedAt: new Date(2026, 5, 8, 12).toISOString(), gameName: 'Apex Legends' },
+      ],
+    });
+    const prose = chapters[0].paragraphs.join(' ');
+
+    // 1,000h implies 500h — one mention per game, chronological order.
+    expect(prose).toContain('Rust crossed the 1,000-hour mark');
+    expect(prose).toContain('Apex Legends crossed the 250-hour mark');
+    expect(prose).not.toContain('500-hour mark');
+    expect(prose.indexOf('Apex Legends crossed')).toBeLessThan(prose.indexOf('Rust crossed'));
+  });
+
   it('returns empty chapters for empty sessions and degrades gracefully when everything is empty', () => {
     const chronicle = buildChronicle([], []);
     expect(chronicle.chapters).toEqual([]);
@@ -567,6 +585,44 @@ describe('buildChronicle', () => {
     expect(all).toContain('The Doomsday Prepper took the wheel');
     expect(all).not.toContain('The Completionist took the wheel');
     expect(may.paragraphs.join(' ')).toContain('The Doomsday Prepper took the wheel');
+  });
+
+  it('skips persona flickers that flipped away inside four days', () => {
+    const history = [session('Hades', at(2026, 11, 20, 20), 120), session('Hades', at(2026, 11, 28, 20), 120)];
+    const personaHistory = [
+      { id: 'breacher', label: 'The Breacher who chooses pain', since: at(2026, 11, 20, 12).getTime() },
+      { id: 'breacher100', label: 'The Breacher who 100%s everything', since: at(2026, 11, 24, 12).getTime() },
+      { id: 'breacher2', label: 'The Breacher who chooses pain', since: at(2026, 11, 26, 12).getTime() },
+      { id: 'horror', label: 'The Horror Junkie who 100%s everything', since: at(2026, 11, 29, 12).getTime() },
+    ];
+    const { chapters } = buildChronicle(history, [], {
+      personaHistory,
+      now: at(2026, 11, 30).getTime(),
+    });
+    const dec = chapters.find((chapter) => chapter.key === '2026-12');
+    const all = chapters.flatMap((chapter) => chapter.paragraphs).join(' ');
+
+    // Every flicker lasted under four days — only the current persona narrates.
+    expect(all).toContain('The Horror Junkie who 100%s everything took the wheel');
+    expect(all).not.toContain('The Breacher who chooses pain took the wheel');
+    expect(all).not.toContain('The Breacher who 100%s everything took the wheel');
+    expect(dec.paragraphs.join(' ')).toContain('The Horror Junkie');
+  });
+
+  it('keeps a persona that held for more than four days', () => {
+    const history = [session('Hades', at(2026, 11, 20, 20), 120), session('Hades', at(2026, 11, 28, 20), 120)];
+    const personaHistory = [
+      { id: 'breacher', label: 'The Breacher who chooses pain', since: at(2026, 11, 20, 12).getTime() },
+      { id: 'prepper', label: 'The Doomsday Prepper', since: at(2026, 11, 26, 12).getTime() },
+    ];
+    const { chapters } = buildChronicle(history, [], {
+      personaHistory,
+      now: at(2026, 11, 30).getTime(),
+    });
+    const all = chapters.flatMap((chapter) => chapter.paragraphs).join(' ');
+
+    // Six days on the wheel — long enough to be a life, not a flicker.
+    expect(all).toContain('The Doomsday Prepper took the wheel');
   });
 
   it('flags a genre taste shift between months', () => {
