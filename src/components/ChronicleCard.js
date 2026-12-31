@@ -9,6 +9,7 @@ import PersonaHistoryService from '../services/PersonaHistoryService';
 import GamingPersonaService from '../services/GamingPersonaService';
 import GameCapturesService from '../services/GameCapturesService';
 import MilestoneService from '../services/MilestoneService';
+import BadgeService from '../services/BadgeService';
 import { LocalShareService } from '../services/LocalShareService';
 import { resolveGameArtworkBundle, getGameArtworkPlaceholder } from '../services/GameArtworkService';
 import { getPersonaVisual } from './personaVisuals';
@@ -391,6 +392,7 @@ const ChronicleCard = ({ library = [], username = '' }) => {
   const sessions = useMemo(() => SessionRepository.getSessionHistory(), []);
   const [allCaptures, setAllCaptures] = useState([]);
   const [milestones, setMilestones] = useState([]);
+  const [badgeEvents, setBadgeEvents] = useState([]);
   const chronicle = useMemo(() => {
     try {
       const eraHistory = CurrentEraService.getCurrentEra()?.history || [];
@@ -405,11 +407,12 @@ const ChronicleCard = ({ library = [], username = '' }) => {
         personaHistory,
         captures: allCaptures,
         milestones,
+        badgeEvents,
       });
     } catch {
       return null;
     }
-  }, [sessions, library, allCaptures, milestones]);
+  }, [sessions, library, allCaptures, milestones, badgeEvents]);
   const protagonist = useProtagonist();
   const [capturesByGame, setCapturesByGame] = useState(() => new Map());
 
@@ -496,8 +499,10 @@ const ChronicleCard = ({ library = [], username = '' }) => {
       });
     try {
       setMilestones(MilestoneService.getRecent({ games: library, limit: 500 }));
+      setBadgeEvents(BadgeService.getAllEarned({ limit: 500 }));
     } catch {
       setMilestones([]);
+      setBadgeEvents([]);
     }
     return () => {
       cancelled = true;

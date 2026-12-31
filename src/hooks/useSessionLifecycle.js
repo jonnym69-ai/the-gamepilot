@@ -4,6 +4,7 @@ import { PlaytimeAutoLogger } from '../services/PlaytimeAutoLogger';
 import SessionRepository from '../services/SessionRepository';
 import { HabitTrackerService } from '../services/HabitTrackerService';
 import PlaythroughService from '../services/PlaythroughService';
+import BadgeService from '../services/BadgeService';
 import { UserBehaviorProfile } from '../services/UserBehaviorProfile';
 import { getResolvedMood } from '../constants/GenresMoods';
 import SessionFrameCapture from '../services/SessionFrameCapture';
@@ -145,6 +146,20 @@ export default function useSessionLifecycle({
 
       if (minimizeOnLaunch && window.electronAPI?.restoreWindow) {
         window.electronAPI.restoreWindow().catch(() => {});
+      }
+
+      // Re-check badge thresholds now that this session's minutes are settled.
+      try {
+        BadgeService.syncGame({
+          ...(endedGameSnapshot || {}),
+          name: gameName,
+          time_played:
+            normalizeTrackedNumber(endedGameSnapshot?.time_played) +
+            normalizeTrackedNumber(sessionResult.playtimeMinutes),
+          manualPlaytimeMinutes: PlaythroughService.getLibrarySummary(gameName).manualPlaytimeMinutes,
+        });
+      } catch {
+        /* badge sync is best-effort */
       }
 
       const endedGameId = endedGameSnapshot?.appid || endedGameSnapshot?.name || gameName;

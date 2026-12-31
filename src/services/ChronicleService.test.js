@@ -261,6 +261,20 @@ describe('buildChronicle', () => {
     expect(chapters).toHaveLength(3);
   });
 
+  it('mentions badge crossings in the chapter prose', () => {
+    const sessions = [session('Hades', at(2026, 5, 10, 20), 60)];
+    const { chapters } = buildChronicle(sessions, [], {
+      badgeEvents: [
+        { kind: 'hour', threshold: 100, earnedAt: new Date(2026, 5, 12, 12).toISOString(), gameName: 'Hades' },
+        { kind: 'launch', threshold: 10, earnedAt: new Date(2026, 4, 1, 12).toISOString(), gameName: 'Hades' },
+      ],
+    });
+    const prose = chapters[0].paragraphs.join(' ');
+    expect(prose).toContain('Hades crossed the 100-hour mark');
+    // The May launch badge belongs to a different month — not narrated here.
+    expect(prose).not.toContain('10th launch');
+  });
+
   it('returns empty chapters for empty sessions and degrades gracefully when everything is empty', () => {
     const chronicle = buildChronicle([], []);
     expect(chronicle.chapters).toEqual([]);

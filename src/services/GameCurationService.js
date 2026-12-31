@@ -6,6 +6,7 @@
 
 import StorageService from './StorageService';
 import PlaythroughService from './PlaythroughService';
+import BadgeService from './BadgeService';
 
 const KEYS = {
   collections: 'userCollectionsV1',
@@ -467,6 +468,16 @@ function enrichGame(game) {
   const metadataOverride = getMetadataOverride(key);
   const playthroughs = PlaythroughService.getLibrarySummary(key);
 
+  // Badge thresholds sync on every enrich — scans backfill imported-hours
+  // badges, session ends re-check via the curation callbacks. Writes only
+  // happen when a threshold is newly crossed.
+  const badgeStatsGame = { ...game, manualPlaytimeMinutes: playthroughs.manualPlaytimeMinutes };
+  BadgeService.syncGame(badgeStatsGame);
+  const badgeProgress = BadgeService.progress(badgeStatsGame);
+  const badgeCount =
+    badgeProgress.launches.rows.filter((row) => row.earned).length +
+    badgeProgress.hours.rows.filter((row) => row.earned).length;
+
   const metadataPatch = {};
   if (metadataOverride) {
     // Snapshot the scanned values so "Reset" can show what was overridden.
@@ -515,6 +526,8 @@ function enrichGame(game) {
     activePlaythroughId: playthroughs.activePlaythroughId,
     activePlaythroughName: playthroughs.activePlaythroughName,
     pendingStoreHourCount: playthroughs.pendingStoreHourCount,
+    badgeProgress,
+    badgeCount,
     ...metadataPatch,
   };
 }

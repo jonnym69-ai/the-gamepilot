@@ -90,6 +90,36 @@
   font-size: 0.72rem;
   font-weight: 700;
 }
+.game-modal-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  align-items: center;
+  margin-top: 8px;
+}
+.game-modal-badge {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  padding: 3px 8px;
+  border: 1px solid rgba(255, 200, 90, 0.35);
+  border-radius: 999px;
+  background: rgba(255, 200, 90, 0.1);
+  color: #ffd98a;
+  font-size: 0.66rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.game-modal-badge-more {
+  color: rgba(255, 255, 255, 0.55);
+  font-size: 0.66rem;
+  font-weight: 600;
+}
+.game-modal-badge-next {
+  color: rgba(255, 255, 255, 0.5);
+  font-size: 0.66rem;
+  font-style: italic;
+}
 .game-modal-header-actions {
   display: flex;
   align-items: center;

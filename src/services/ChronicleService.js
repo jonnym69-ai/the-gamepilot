@@ -848,9 +848,44 @@ const buildMilestoneSentences = (month, champions = {}) => {
   return sentences;
 };
 
+const ordinalSuffix = (n) => {
+  const v = n % 100;
+  if (v >= 11 && v <= 13) return `${n}th`;
+  return `${n}${['th', 'st', 'nd', 'rd'][n % 10] || 'th'}`;
+};
+
+// Badge crossings worth a clause in the month's prose — capped at three,
+// highest thresholds first, so a backfill month reads as a highlight reel
+// rather than a badge dump.
+const buildBadgeSentence = (events) => {
+  if (!Array.isArray(events) || events.length === 0) return null;
+  const parts = events
+    .slice(0, 3)
+    .map((event) =>
+      event.kind === 'hour'
+        ? `${event.gameName} crossed the ${event.threshold}-hour mark`
+        : `${event.gameName} notched its ${ordinalSuffix(event.threshold)} launch`
+    );
+  return `${capitalize(parts.join('; '))}.`;
+};
+
 const buildChapters = (facts, dated, now, options = {}) => {
   const months = facts.perMonth;
   if (!months.length) return [];
+
+  // Index badge earnings by calendar month for chapter narration.
+  const badgesByMonth = new Map();
+  (options.badgeEvents || []).forEach((event) => {
+    const ms = Date.parse(event?.earnedAt || '');
+    if (!Number.isFinite(ms)) return;
+    const date = new Date(ms);
+    const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+    if (!badgesByMonth.has(key)) badgesByMonth.set(key, []);
+    badgesByMonth.get(key).push(event);
+  });
+  badgesByMonth.forEach((list) =>
+    list.sort((a, b) => b.threshold - a.threshold || String(a.gameName).localeCompare(String(b.gameName)))
+  );
 
   // Overall dominant across the whole record — for the verified "barely
   // stopped since" line on chapter one. Non-game titles can't be "the world
@@ -955,7 +990,9 @@ const buildChapters = (facts, dated, now, options = {}) => {
     if (details.length > 0) paragraphs.push(details.slice(0, 4).join(' '));
 
     const milestones = buildMilestoneSentences(month, options.champions);
-    if (milestones.length > 0) paragraphs.push(milestones.slice(0, 3).join(' '));
+    const badgeSentence = buildBadgeSentence(badgesByMonth.get(month.month));
+    const closing = [...milestones, ...(badgeSentence ? [badgeSentence] : [])];
+    if (closing.length > 0) paragraphs.push(closing.slice(0, 3).join(' '));
 
     if (isCurrent) {
       paragraphs.push('This chapter is still being written.');

@@ -19,6 +19,7 @@ import {
   Repeat,
   Plus,
   Flag,
+  Medal,
 } from 'lucide-react';
 import { LaunchSourceMenu } from './LaunchSourceMenu';
 import { formatPrice, parseSteamPrice, storePurchasePrice, getCurrentCurrency } from '../CurrencyConverter';
@@ -31,6 +32,7 @@ import { GameRatingService } from '../services/GameRatingService';
 import { PlaytimeAutoLogger } from '../services/PlaytimeAutoLogger';
 import PlaythroughService from '../services/PlaythroughService';
 import MilestoneService, { getMilestoneType } from '../services/MilestoneService';
+import BadgeService from '../services/BadgeService';
 import HowLongToBeatService from '../services/HowLongToBeatService';
 import { RecommendationEngine } from '../services/RecommendationEngine';
 import { UserBehaviorProfile } from '../services/UserBehaviorProfile';
@@ -1124,6 +1126,28 @@ const GameModal = ({
   const resolvedMood = getResolvedMood(game);
   const fallbackOverview = `${game.name} is tracked in your ${platformLabel} library${resolvedMood ? ` and tagged for ${resolvedMood.toLowerCase()} sessions` : ''}.`;
   const playtimeHours = ((game.time_played || 0) / 60).toFixed(1);
+  const badgeProgress =
+    game.badgeProgress || BadgeService.progress({ ...game, manualPlaytimeMinutes: game.manualPlaytimeMinutes });
+  const earnedBadges = [
+    ...(badgeProgress?.launches?.rows || [])
+      .filter((row) => row.earned)
+      .map((row) => ({ label: `${row.threshold} launches`, earnedAt: row.earnedAt })),
+    ...(badgeProgress?.hours?.rows || [])
+      .filter((row) => row.earned)
+      .map((row) => ({ label: `${row.threshold}h`, earnedAt: row.earnedAt })),
+  ]
+    .sort((a, b) => Date.parse(a.earnedAt || 0) - Date.parse(b.earnedAt || 0))
+    .slice(-8);
+  const hiddenBadgeCount = Math.max(
+    0,
+    (badgeProgress?.launches?.rows || []).filter((row) => row.earned).length +
+      (badgeProgress?.hours?.rows || []).filter((row) => row.earned).length -
+      earnedBadges.length
+  );
+  const badgeNextParts = [
+    badgeProgress?.launches?.next ? `${badgeProgress.launches.next.threshold} launches` : null,
+    badgeProgress?.hours?.next ? `${badgeProgress.hours.next.threshold}h` : null,
+  ].filter(Boolean);
   const ratingPercent = Math.max(0, Math.min(100, ((rating || 0) / 10) * 100));
   const formatDateValue = (value) => {
     if (!value) return null;
@@ -1159,6 +1183,24 @@ const GameModal = ({
                     <Trophy size={13} aria-hidden="true" />
                     Top shelf — one of your most played games
                   </p>
+                )}
+                {earnedBadges.length > 0 && (
+                  <div className="game-modal-badges" aria-label="Earned badges">
+                    {earnedBadges.map((badge) => (
+                      <span
+                        key={badge.label}
+                        className="game-modal-badge"
+                        title={badge.earnedAt ? `Earned ${new Date(badge.earnedAt).toLocaleDateString()}` : undefined}
+                      >
+                        <Medal size={11} aria-hidden="true" />
+                        {badge.label}
+                      </span>
+                    ))}
+                    {hiddenBadgeCount > 0 && <span className="game-modal-badge-more">+{hiddenBadgeCount}</span>}
+                    {badgeNextParts.length > 0 && (
+                      <span className="game-modal-badge-next">next: {badgeNextParts.join(' · ')}</span>
+                    )}
+                  </div>
                 )}
               </div>
             </div>
