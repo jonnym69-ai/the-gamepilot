@@ -180,7 +180,14 @@ test('shows a bookshelf and a completion banner when history spans years', () =>
       startTime: new Date(priorYear, 10, 20, 20).toISOString(),
       endTime: new Date(priorYear, 10, 20, 22).toISOString(),
     },
-    { ...at(6, 13, 300) },
+    // Must sit in the current year — `at()` is hardcoded to 2026, which stops
+    // being "now" once the calendar rolls past it.
+    {
+      gameName: 'Project Zomboid',
+      playtimeMinutes: 300,
+      startTime: new Date(currentYear, 6, 13, 20).toISOString(),
+      endTime: new Date(currentYear, 6, 13, 21).toISOString(),
+    },
   ]);
   render(<ChronicleCard library={library} username="Moz" />);
 

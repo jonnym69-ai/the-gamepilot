@@ -1,3 +1,25 @@
+# GamePilot v1.14.0 Release Notes
+
+## Highlights
+
+- **Chronicle volumes** — once your history spans more than one calendar year, the Chronicle becomes a bookshelf: one spine per year with that year's dominant game on the cover, each volume a book that restarts chapter numbering, and a "your {year} volume is complete" banner each January. Single-year histories are unchanged.
+- **Launch & hour badges** — every game quietly earns badges as you play: launches at 5/10/25/50/100/250 and hours at 5 through 1,000. Imported Steam/GOG hours count, so a fresh install already knows your legendary games. Badges show as medal chips on the game page, get written into chronicle chapters when crossed, and a one-time card on Today celebrates what your history already earned.
+- **Your captures, everywhere** — the frames GamePilot keeps at session end now lead the Daily Spotlight and Discover rotations ("Your capture · from when you last played") and sit at the front of the game modal's screenshot carousel. A one-time card on Today explains how captures work.
+- **Calmer chronicle prose** — persona changes that flipped away inside four days were classifier flickers, not lives; they no longer narrate. Badge mentions dedupe to each game's highest threshold so a big month reads as highlights, not a list.
+
+## Fixes
+
+- Netlify relays now cache responses at the CDN edge (friends 6min, profile 10min, achievements/library 1h, IGDB 24h), so the friends watcher's 5-minute poll and repeat lookups stop re-invoking functions — keeps the free-tier credits healthy as the user base grows.
+- README hero refreshed; tagline is now "All your games. One story."
+
+## Known issues
+
+- The Windows installer is unsigned (SmartScreen warning expected).
+- Steam friends presence depends on Steam's public-profile APIs — friends who set their game details to private don't appear, and a bad connection can still show "unavailable" (the card's refresh icon retries).
+- The Linux build remains paused; no AppImage ships with v1.14.0.
+
+---
+
 # GamePilot v1.13.0 Release Notes
 
 ## Highlights

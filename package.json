@@ -1,6 +1,6 @@
 {
   "name": "gamepilot",
-  "version": "1.13.0",
+  "version": "1.14.0",
   "description": "A private, local-first gaming biography — real sessions across launchers turned into personas with receipts, named eras and roasts.",
   "private": true,
   "main": "electron.js",

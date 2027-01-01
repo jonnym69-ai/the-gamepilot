@@ -111,14 +111,19 @@
   white-space: nowrap;
 }
 .game-modal-badge-more {
-  color: rgba(255, 255, 255, 0.55);
+  color: var(--text-tertiary, rgba(255, 255, 255, 0.55));
   font-size: 0.66rem;
   font-weight: 600;
 }
 .game-modal-badge-next {
-  color: rgba(255, 255, 255, 0.5);
+  color: var(--text-tertiary, rgba(255, 255, 255, 0.5));
   font-size: 0.66rem;
   font-style: italic;
+}
+@supports (color: color-mix(in srgb, red, blue)) {
+  .game-modal-badge {
+    color: color-mix(in srgb, #ffd98a 60%, var(--text-primary, #f1f5f9));
+  }
 }
 .game-modal-header-actions {
   display: flex;

@@ -34,6 +34,11 @@
   letter-spacing: 0.14em;
   text-transform: uppercase;
 }
+@supports (color: color-mix(in srgb, red, blue)) {
+  .badge-discovery-eyebrow {
+    color: color-mix(in srgb, #ffd98a 60%, var(--text-primary, #f1f5f9));
+  }
+}
 .badge-discovery-heading {
   margin: 0 0 6px;
   font-size: 1rem;
@@ -53,6 +58,11 @@
   font-size: 0.78rem;
   font-weight: 600;
   text-decoration: none;
+}
+@supports (color: color-mix(in srgb, red, blue)) {
+  .badge-discovery-cta {
+    color: color-mix(in srgb, #ffd98a 60%, var(--text-primary, #f1f5f9));
+  }
 }
 .badge-discovery-cta:hover {
   text-decoration: underline;

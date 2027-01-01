@@ -91,7 +91,9 @@ describe('DiaryDigestService.buildDigests', () => {
   });
 
   test('current periods are labelled as in-progress', () => {
-    const history = [entry('Hades', 60, mondayAt(0))]; // this week
+    // One minute ago — always inside the current ISO week and calendar month.
+    // (Monday-of-week can land in the previous month early in a month.)
+    const history = [entry('Hades', 60, Date.now() - 60000)];
     const digests = buildDigests(history, []);
     const currentWeek = weeksOf(digests).find((d) => d.label.startsWith('This week'));
     expect(currentWeek).toBeTruthy();
