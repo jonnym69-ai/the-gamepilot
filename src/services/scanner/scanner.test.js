@@ -12,8 +12,8 @@ const {
   getSteamPlaytimeMap,
   diffUninstalledByTitle,
 } = require('./scannerUtils');
-const { getSupportedScanPlatforms } = require('../../../nativeLibraryScanner');
-const { isLaunchPlatformSupported } = require('../../../launchHandler');
+const { getSupportedScanPlatforms } = require('../../../electron/nativeLibraryScanner');
+const { isLaunchPlatformSupported } = require('../../../electron/launchHandler');
 
 describe('Scanner Utils', () => {
   describe('platform support', () => {

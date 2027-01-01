@@ -12,7 +12,7 @@
  */
 
 const { app } = require('electron');
-const fallbackLogger = require('../logger');
+const fallbackLogger = require('./logger');
 
 const CHECK_DELAY_MS = 15 * 1000;
 const CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;

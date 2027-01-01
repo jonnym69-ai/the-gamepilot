@@ -1,11 +1,7 @@
 module.exports = {
   testEnvironment: 'jsdom',
   roots: ['<rootDir>/src', '<rootDir>'],
-  testMatch: [
-    '<rootDir>/src/**/*.test.{js,jsx,ts,tsx}',
-    '<rootDir>/electron/**/*.test.{js,jsx,ts,tsx}',
-    '<rootDir>/tests/**/*.test.{js,jsx,ts,tsx}',
-  ],
+  testMatch: ['<rootDir>/src/**/*.test.{js,jsx,ts,tsx}', '<rootDir>/electron/**/*.test.{js,jsx,ts,tsx}'],
   transform: {
     '^.+\\.(js|jsx|ts|tsx)$': 'babel-jest',
   },

@@ -113,11 +113,11 @@ if (typeof getGogGalaxyUninstalledGames !== 'function') {
 let getGameGenres;
 try {
   // Try development path first
-  getGameGenres = require('./src/GameGenreDatabase.js').getGameGenres;
+  getGameGenres = require('../src/GameGenreDatabase.js').getGameGenres;
 } catch (error) {
   try {
     // Try production path (when bundled in app.asar)
-    getGameGenres = require('./GameGenreDatabase.js').getGameGenres;
+    getGameGenres = require('../src/GameGenreDatabase.js').getGameGenres;
   } catch (prodError) {
     console.log('[Scanner] GameGenreDatabase not found, using fallback genres');
     // Fallback function if genre database is not available

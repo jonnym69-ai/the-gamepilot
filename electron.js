@@ -10,9 +10,9 @@
 
 const { app, ipcMain, protocol } = require('electron');
 const path = require('path');
-const GameLauncher = require('./launchHandler');
-const SessionDatabase = require('./sessionDatabase');
-const discordPresence = require('./discordPresence');
+const GameLauncher = require('./electron/launchHandler');
+const SessionDatabase = require('./electron/sessionDatabase');
+const discordPresence = require('./electron/discordPresence');
 
 // Module imports
 const windowManager = require('./electron/windowManager');
@@ -63,7 +63,13 @@ const { getMainWindow, getGameBarWindow, createWindow, createGameBarOverlayWindo
 // ---------------------------------------------------------------------------
 // Register IPC handlers for every domain module.
 // ---------------------------------------------------------------------------
-const sharedDeps = { getMainWindow, getGameBarWindow, gameLauncher, sessionDatabase, logger: require('./logger') };
+const sharedDeps = {
+  getMainWindow,
+  getGameBarWindow,
+  gameLauncher,
+  sessionDatabase,
+  logger: require('./electron/logger'),
+};
 const guardedIpc = createTrustedIpc(ipcMain, () => [getMainWindow(), getGameBarWindow()]);
 
 preferences.registerIpcHandlers(guardedIpc);

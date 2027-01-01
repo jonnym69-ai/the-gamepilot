@@ -1,7 +1,7 @@
 const path = require('path');
 const os = require('os');
 const fs = require('fs');
-const { getBuildConfig, buildEdition } = require('../build-edition');
+const { getBuildConfig, buildEdition } = require('../scripts/build-edition');
 const manifest = require('../package.json');
 
 jest.mock('vite', () => ({ build: jest.fn().mockResolvedValue(undefined) }));
@@ -38,8 +38,8 @@ test('a single installer is produced with a neutral name', () => {
 });
 
 test('packaging commands build the single edition', () => {
-  expect(manifest.scripts['build-electron-win']).toBe('node build-edition.js win');
-  expect(manifest.scripts['build-electron-linux']).toBe('node build-edition.js linux');
+  expect(manifest.scripts['build-electron-win']).toBe('node scripts/build-edition.js win');
+  expect(manifest.scripts['build-electron-linux']).toBe('node scripts/build-edition.js linux');
   expect(manifest.scripts.build).toBe('vite build');
   Object.values(manifest.scripts).forEach((script) => {
     expect(script).not.toMatch(/mode (free|pro)/);

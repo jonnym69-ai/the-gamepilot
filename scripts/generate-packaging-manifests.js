@@ -58,11 +58,7 @@ const main = () => {
 
   const wingetOutDir = path.join(root, 'packaging', 'winget', 'Moz.GamePilot', version);
   fs.mkdirSync(wingetOutDir, { recursive: true });
-  const wingetFiles = [
-    'Moz.GamePilot.yaml',
-    'Moz.GamePilot.installer.yaml',
-    'Moz.GamePilot.locale.en-US.yaml',
-  ];
+  const wingetFiles = ['Moz.GamePilot.yaml', 'Moz.GamePilot.installer.yaml', 'Moz.GamePilot.locale.en-US.yaml'];
   for (const name of wingetFiles) {
     const source = path.join(templatesDir, 'winget', name);
     const target = path.join(wingetOutDir, name);

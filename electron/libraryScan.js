@@ -62,7 +62,7 @@ function registerIpcHandlers(ipcMain, deps) {
       }
 
       console.log('[Electron] Starting game library scan...');
-      const { scanAllLibraries } = require('../nativeLibraryScanner');
+      const { scanAllLibraries } = require('./nativeLibraryScanner');
       const games = await scanAllLibraries();
       const debug = global.lastScanDebug || null;
       console.log(`[Electron] Scan complete: found ${games.length} games`);
@@ -89,7 +89,7 @@ function registerIpcHandlers(ipcMain, deps) {
         .map((name) => ({ name: String(name || '').slice(0, 200) }))
         .filter((entry) => entry.name)
         .slice(0, 5000);
-      const { getGogGalaxyUninstalledGames } = require('../nativeLibraryScanner');
+      const { getGogGalaxyUninstalledGames } = require('./nativeLibraryScanner');
       const games = await getGogGalaxyUninstalledGames(list);
       return { ok: true, games: Array.isArray(games) ? games.slice(0, 500) : [] };
     } catch (error) {

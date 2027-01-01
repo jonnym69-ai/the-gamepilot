@@ -1,7 +1,8 @@
 const path = require('path');
 const os = require('os');
 const fs = require('fs');
-const manifest = require('./package.json');
+const ROOT = path.join(__dirname, '..');
+const manifest = require(path.join(ROOT, 'package.json'));
 
 // Single-edition build: one installer, everything included.
 function getBuildConfig() {
@@ -20,8 +21,8 @@ async function buildEdition(platform, unpacked = false) {
   if (!['win', 'mac', 'linux'].includes(platform)) throw new Error('Platform must be win, mac or linux.');
   const { build } = require('vite');
   const builder = require('electron-builder');
-  await build({ root: __dirname, configFile: path.join(__dirname, 'vite.config.js') });
-  const stamp = JSON.parse(fs.readFileSync(path.join(__dirname, 'dist/renderer', 'edition.json'), 'utf8'));
+  await build({ root: ROOT, configFile: path.join(ROOT, 'vite.config.js') });
+  const stamp = JSON.parse(fs.readFileSync(path.join(ROOT, 'dist/renderer', 'edition.json'), 'utf8'));
   if (stamp.version !== manifest.version) {
     throw new Error('Renderer version mismatch. Packaging stopped.');
   }
@@ -29,7 +30,7 @@ async function buildEdition(platform, unpacked = false) {
     platform
   ];
   return builder.build({
-    projectDir: __dirname,
+    projectDir: ROOT,
     config,
     targets: targetPlatform.createTarget(unpacked ? ['dir'] : undefined),
     publish: 'never',

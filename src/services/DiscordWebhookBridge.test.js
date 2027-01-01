@@ -1,6 +1,6 @@
 jest.mock('electron', () => ({}));
 jest.mock('../../electron/net', () => ({ httpsRequest: jest.fn() }));
-jest.mock('../../discordPresence', () => ({
+jest.mock('../../electron/discordPresence', () => ({
   startGamePresence: jest.fn(),
   stopGamePresence: jest.fn(),
   setIdlePresence: jest.fn(),

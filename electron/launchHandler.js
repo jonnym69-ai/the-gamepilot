@@ -69,7 +69,7 @@ const looksLikeInstaller = (exePath = '') =>
 // module degrades to a no-op outside Electron) and detection stays opt-in.
 const detectInstalledEmulatorList = () => {
   try {
-    const { detectInstalledEmulators } = require('./electron/emulator');
+    const { detectInstalledEmulators } = require('./emulator');
     return detectInstalledEmulators() || [];
   } catch {
     return [];

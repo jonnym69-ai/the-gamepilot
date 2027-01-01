@@ -9,7 +9,7 @@
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const SessionDatabase = require('../sessionDatabase');
+const SessionDatabase = require('./sessionDatabase');
 
 const makeEntry = (id, minutes = 10) => ({
   sessionId: `s-${id}`,

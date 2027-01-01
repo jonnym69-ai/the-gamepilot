@@ -45,10 +45,11 @@ The typecheck command is optional for JS-only changes.
   - `libraryScan.js` — game launch + library scan IPC.
   - `discord.js` — Discord Rich Presence IPC.
   - `misc.js` — external URL + window control IPC.
-- `logger.js` — shared main-process logger.
-- `discordPresence.js` — Discord Rich Presence integration.
-- `launchHandler.js` — GameLauncher class.
-- `sessionDatabase.js` — SessionDatabase class.
+- `electron/logger.js` — shared main-process logger.
+- `electron/discordPresence.js` — Discord Rich Presence integration.
+- `electron/launchHandler.js` — GameLauncher class.
+- `electron/sessionDatabase.js` — SessionDatabase class.
+- `electron/nativeLibraryScanner.js` — native library scanners (Steam/GOG Galaxy DBs).
 - `public/preload.js` — context-isolated preload script.
 
 ### Renderer (React + Vite)
@@ -108,8 +109,8 @@ The typecheck command is optional for JS-only changes.
   New `.ts`/`.tsx` files can be added alongside existing `.js`/`.jsx` files.
   No existing files have been converted.
 - `electron-builder` packages the app. The `files` list in `package.json`
-  includes `dist/renderer/**/*`, `electron.js`, `logger.js`, `electron/**/*`,
-  and `discordPresence.js`.
+  includes `dist/renderer/**/*`, `electron.js`, `electron/**/*`,
+  and `public/preload.js`.
 - Version source of truth: `package.json` → `__APP_VERSION__` (Vite define +
   Jest globals).
 
@@ -186,7 +187,7 @@ The typecheck command is optional for JS-only changes.
 - There is one GamePilot build — the Free/Pro split was removed. Every feature ships unlocked: cinematic export, recommendation tuner, era archive (`currentEraHistory` on Home), and the signature theme collection (`src/themes/proThemes.json`).
 - `EntitlementService` is retained as dormant compatibility plumbing: `getEdition()` always returns `'pro'`, `isPro()` is always true, `hasFeature()` grants every catalogued feature, and unknown feature keys still fail closed. `ProGate` renders children unconditionally; `ThemeContext`'s pro-theme checks auto-pass. Stored entitlements, founder records and saved recommendation weights are preserved and never mutated by entitlement reads. Do not reintroduce feature gating without revisiting these call-sites.
 - The `/donate` and `/editions` routes, the Donate page and the Settings edition/support sections were removed. Optional support lives on the itch.io page (pay-what-you-want), not in-app. `FounderService`/`EntitlementService` supporter plumbing stays dormant — it costs nothing with no founder data and removing it is risk without benefit.
-- `npm run build` writes `dist/renderer/` with an `edition.json` stamp (`edition: 'standard'`, version). `npm run build-electron-win` (or `-mac`/`-linux`) uses `build-edition.js`: it rebuilds the renderer, verifies the stamp version matches `package.json`, and packages with `publish: 'never'`.
+- `npm run build` writes `dist/renderer/` with an `edition.json` stamp (`edition: 'standard'`, version). `npm run build-electron-win` (or `-mac`/`-linux`) uses `scripts/build-edition.js`: it rebuilds the renderer, verifies the stamp version matches `package.json`, and packages with `publish: 'never'`.
 - The Performance Cockpit page was removed: its "can run X settings" verdicts were doubly-estimated (hardware score guess × requirements guess) and could be visibly wrong. `HardwareDetector` stays for real hardware reads — the `SystemSpecsCard` in Settings → About shows detected CPU/GPU/RAM/OS/storage with no verdicts. The orphaned `/startup-questionnaire` route was also removed; onboarding answers are edited inline on Profile via `StartupPersonalizationService`.
 - User-facing download names are evergreen: `GamePilot-Setup.exe` and `GamePilot-${arch}.AppImage`. Keep internal version metadata for packaging and diagnostics; no new tag or release is needed for a local build. The single Windows installer is `GamePilot-Setup.exe` in `~/gamepilot-dist/` (outside the watched repo). It keeps appId `com.gamepilot.app`, productName `GamePilot`, the existing `GamePilot` userData folder, and packaged renderer path `dist/renderer/index.html` — installs replace previous editions in place, sharing their local data.
 - Regression checks: `npx jest src/services/EntitlementService.test.js src/components/ProGate.test.js src/buildEdition.test.js --ci`. These cover unconditional access, stored-data preservation and packaging config; they do not replace a real installer upgrade smoke test.

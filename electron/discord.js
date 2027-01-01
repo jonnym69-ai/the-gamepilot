@@ -3,7 +3,7 @@
  */
 
 const { httpsRequest } = require('./net');
-const discordPresence = require('../discordPresence');
+const discordPresence = require('./discordPresence');
 
 // Webhook URLs only — the handler must not become a generic SSRF relay for
 // whatever a compromised renderer sends it.

@@ -19,9 +19,7 @@ for (const f of files) {
   if (ENTRYPOINTS.has(base + path.extname(f)) || ENTRYPOINTS.has(base)) continue;
   const needle = new RegExp(`from\\s+['"][^'"]*${base.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}['"]`);
   const imported = [...contents].some(([other, src]) => other !== f && needle.test(src));
-  const reExported = [...contents].some(
-    ([other, src]) => other !== f && new RegExp(`['"][^'"]*${base}['"]`).test(src)
-  );
+  const reExported = [...contents].some(([other, src]) => other !== f && new RegExp(`['"][^'"]*${base}['"]`).test(src));
   if (!imported && !reExported) orphans.push(f);
 }
 console.log(orphans.length ? orphans.join('\n') : 'none');
