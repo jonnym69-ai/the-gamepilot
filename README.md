@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="screenshots/mascot.png" alt="GamePilot mascot" width="140">
+
 # GamePilot
 
 **All your games. One story.**
