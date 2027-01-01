@@ -1,0 +1,449 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>GamePilot — Quick Start</title>
+    <style>
+      :root {
+        --bg: #0b0d13;
+        --bg-card: #141824;
+        --bg-card-hover: #1a1f2e;
+        --border: #262c3d;
+        --text: #e8eaf0;
+        --text-dim: #9aa3b8;
+        --accent: #a98fe0;
+        --accent-2: #6ea8fe;
+        --gold: #e8c37a;
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      body {
+        background: var(--bg);
+        color: var(--text);
+        font-family:
+          'Segoe UI',
+          system-ui,
+          -apple-system,
+          sans-serif;
+        line-height: 1.6;
+      }
+      .wrap {
+        max-width: 980px;
+        margin: 0 auto;
+        padding: 56px 28px 80px;
+      }
+      .hero {
+        text-align: center;
+        padding: 40px 0 24px;
+      }
+      .hero .mark {
+        width: 88px;
+        height: 88px;
+        border-radius: 22px;
+        background: linear-gradient(135deg, #7c5cbf, #3d5aaf);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 44px;
+        margin-bottom: 22px;
+        box-shadow: 0 12px 40px rgba(124, 92, 191, 0.35);
+      }
+      .hero h1 {
+        font-size: 52px;
+        font-weight: 800;
+        letter-spacing: -1.5px;
+      }
+      .hero h1 span {
+        color: var(--accent);
+      }
+      .hero .tagline {
+        font-size: 22px;
+        color: var(--text-dim);
+        margin-top: 10px;
+        font-weight: 500;
+      }
+      .cta {
+        display: flex;
+        gap: 14px;
+        justify-content: center;
+        margin-top: 30px;
+        flex-wrap: wrap;
+      }
+      .btn {
+        display: inline-block;
+        padding: 13px 28px;
+        border-radius: 12px;
+        font-weight: 700;
+        font-size: 16px;
+        text-decoration: none;
+        transition:
+          transform 0.15s ease,
+          box-shadow 0.15s ease;
+      }
+      .btn:hover {
+        transform: translateY(-2px);
+      }
+      .btn-primary {
+        background: linear-gradient(135deg, #4a7de8, #3558c4);
+        color: #fff;
+        box-shadow: 0 8px 24px rgba(74, 125, 232, 0.35);
+      }
+      .btn-ghost {
+        background: var(--bg-card);
+        color: var(--text);
+        border: 1px solid var(--border);
+      }
+      section {
+        margin-top: 64px;
+      }
+      h2 {
+        font-size: 30px;
+        font-weight: 800;
+        letter-spacing: -0.5px;
+        margin-bottom: 8px;
+      }
+      .sub {
+        color: var(--text-dim);
+        font-size: 17px;
+        margin-bottom: 28px;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+        gap: 16px;
+      }
+      .card {
+        background: var(--bg-card);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        padding: 22px;
+      }
+      .card h3 {
+        font-size: 17px;
+        margin-bottom: 8px;
+        color: #fff;
+      }
+      .card p {
+        color: var(--text-dim);
+        font-size: 14.5px;
+      }
+      .step {
+        display: flex;
+        gap: 18px;
+        align-items: flex-start;
+        padding: 18px 0;
+        border-bottom: 1px solid var(--border);
+      }
+      .step:last-child {
+        border-bottom: none;
+      }
+      .step .num {
+        flex: 0 0 40px;
+        height: 40px;
+        border-radius: 12px;
+        background: linear-gradient(135deg, rgba(169, 143, 224, 0.25), rgba(110, 168, 254, 0.2));
+        border: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 800;
+        font-size: 17px;
+        color: var(--accent);
+      }
+      .step h3 {
+        font-size: 17px;
+        margin-bottom: 4px;
+      }
+      .step p {
+        color: var(--text-dim);
+        font-size: 14.5px;
+      }
+      .shots {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        gap: 16px;
+        margin-top: 8px;
+      }
+      .shot {
+        border-radius: 14px;
+        overflow: hidden;
+        border: 1px solid var(--border);
+        background: var(--bg-card);
+      }
+      .shot img {
+        width: 100%;
+        display: block;
+      }
+      .shot .cap {
+        padding: 10px 14px;
+        font-size: 13px;
+        color: var(--text-dim);
+      }
+      details {
+        background: var(--bg-card);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        margin-bottom: 10px;
+        overflow: hidden;
+      }
+      summary {
+        padding: 16px 20px;
+        font-weight: 700;
+        font-size: 15.5px;
+        cursor: pointer;
+        list-style: none;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      summary::after {
+        content: '+';
+        color: var(--accent);
+        font-size: 20px;
+        font-weight: 400;
+      }
+      details[open] summary::after {
+        content: '–';
+      }
+      details .ans {
+        padding: 0 20px 18px;
+        color: var(--text-dim);
+        font-size: 14.5px;
+      }
+      .note {
+        margin-top: 56px;
+        text-align: center;
+        color: var(--text-dim);
+        font-size: 13.5px;
+      }
+      .note a {
+        color: var(--accent-2);
+      }
+      @media (max-width: 640px) {
+        .hero h1 {
+          font-size: 38px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header class="hero">
+        <div class="mark">🚀</div>
+        <h1>Game<span>Pilot</span></h1>
+        <p class="tagline">All your games. One story.</p>
+        <div class="cta">
+          <a
+            class="btn btn-primary"
+            href="https://github.com/jonnym69-ai/the-gamepilot/releases/latest/download/GamePilot-Setup.exe"
+            >Download for Windows</a
+          >
+          <a class="btn btn-ghost" href="https://moz91.itch.io/gamepilot">itch.io page</a>
+        </div>
+      </header>
+
+      <section>
+        <h2>What it is, in 30 seconds</h2>
+        <p class="sub">
+          A private, local-first gaming biography and launcher. It scans the games already on your PC,
+          learns how you actually play, and writes your history back to you — eras, personas,
+          milestones, badges, and a chronicle that organizes itself into yearly volumes.
+        </p>
+        <div class="grid">
+          <div class="card">
+            <h3>📖 Your story, written for you</h3>
+            <p>
+              Named eras ("The Zomboid Era"), month champions, a persona verdict with receipts, a
+              memoir per game, a living diary, and a Year in Review that's live all year.
+            </p>
+          </div>
+          <div class="card">
+            <h3>🎯 Picks with reasons</h3>
+            <p>
+              Play Next chooses from games you already own — "0 hours in Far Cry 6, because 'probably
+              finished' is not a recognized status."
+            </p>
+          </div>
+          <div class="card">
+            <h3>🖼️ Captures that remember</h3>
+            <p>
+              Game Bar, NVIDIA, Windows and Steam shots indexed per game, plus automatic last-seen
+              frames filed when each session ends.
+            </p>
+          </div>
+          <div class="card">
+            <h3>🚀 A real launcher</h3>
+            <p>
+              Steam, Epic, GOG, Battle.net, Riot, itch, Xbox, emulators and manual installs — one
+              place to launch it all, with Discord Rich Presence built in.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <h2>Quick start — about 5 minutes</h2>
+        <p class="sub">No account. No configuration file. It figures the rest out.</p>
+        <div class="card">
+          <div class="step">
+            <div class="num">1</div>
+            <div>
+              <h3>Install</h3>
+              <p>
+                Download <code>GamePilot-Setup.exe</code> and run it. Windows SmartScreen will warn —
+                the installer isn't code-signed yet: <strong>More info → Run anyway</strong>.
+              </p>
+            </div>
+          </div>
+          <div class="step">
+            <div class="num">2</div>
+            <div>
+              <h3>Scan your library</h3>
+              <p>
+                GamePilot finds installed games across Steam, Epic, GOG, Battle.net and more
+                automatically. Hit scan if it misses anything — manual folders work too.
+              </p>
+            </div>
+          </div>
+          <div class="step">
+            <div class="num">3</div>
+            <div>
+              <h3>Optional: link Steam</h3>
+              <p>
+                Lifetime hours, achievements, friends' activity and store artwork. Everything else
+                works without it.
+              </p>
+            </div>
+          </div>
+          <div class="step">
+            <div class="num">4</div>
+            <div>
+              <h3>Play — it writes itself</h3>
+              <p>
+                Launch games through GamePilot (or let passive detection notice them). Sessions,
+                eras, badges and captures accumulate on their own. Check Today each morning.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <h2>See it</h2>
+        <p class="sub">Real screens, no mockups.</p>
+        <div class="shots">
+          <div class="shot">
+            <img src="../screenshots/readme-hero.jpg" alt="GamePilot hero" />
+            <div class="cap">The Today view — your day in games at a glance</div>
+          </div>
+          <div class="shot">
+            <img src="../screenshots/Chronicle%20highlight%20bookshelf.png" alt="Chronicle bookshelf" />
+            <div class="cap">The chronicle — your history as yearly volumes</div>
+          </div>
+          <div class="shot">
+            <img
+              src="../screenshots/Chronicle%20story%20highlight%20%26%20auto%20capture.png"
+              alt="Chronicle story with auto capture"
+            />
+            <div class="cap">Session captures, surfaced where your story lives</div>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <h2>FAQ</h2>
+        <p class="sub">The questions everyone asks first.</p>
+
+        <details>
+          <summary>Is it free?</summary>
+          <div class="ans">
+            Completely. One build, every feature unlocked, MIT licensed. The itch.io page offers
+            pay-what-you-want support if you want to — nothing is gated.
+          </div>
+        </details>
+        <details>
+          <summary>Do I need a Steam account or an account at all?</summary>
+          <div class="ans">
+            No account, ever. Steam linking is optional and only adds lifetime hours, achievements,
+            friends' activity and richer store data. Epic, GOG, Battle.net, Xbox and manual installs
+            all work without Steam.
+          </div>
+        </details>
+        <details>
+          <summary>Does it work offline?</summary>
+          <div class="ans">
+            Yes — that's the point. Library scanning, sessions, eras, chronicle, badges and launch
+            are 100% local. Internet is only used for optional enrichment (Steam stats, IGDB artwork,
+            trailers, news).
+          </div>
+        </details>
+        <details>
+          <summary>Where does my data live? Is it safe?</summary>
+          <div class="ans">
+            In a plain folder on your PC (<code>%AppData%\GamePilot</code>). Readable files, no
+            telemetry, no account, no AI in the app. Delete the folder and it's gone — or use
+            Settings → Backup &amp; Restore to move it.
+          </div>
+        </details>
+        <details>
+          <summary>Windows warned me about the installer — is it a virus?</summary>
+          <div class="ans">
+            It's unsigned (code-signing certs cost money), so SmartScreen shows the standard
+            "unrecognized app" prompt: <strong>More info → Run anyway</strong>. The source is on
+            GitHub — you can read every line, build it yourself, and verify the SHA-256 hash on the
+            release page.
+          </div>
+        </details>
+        <details>
+          <summary>Does it have AI / does it send my data anywhere?</summary>
+          <div class="ans">
+            No generative AI in the product — the "roasts" and persona lines are hand-written,
+            chosen by your real session data. The only network calls are the optional Steam/IGDB
+            lookups through a small public relay; nothing about your sessions leaves the machine.
+          </div>
+        </details>
+        <details>
+          <summary>Mac or Linux?</summary>
+          <div class="ans">
+            Windows 10/11 is the supported build today. A Linux beta exists in the tree but is
+            paused pending hardware validation; no Mac build yet.
+          </div>
+        </details>
+        <details>
+          <summary>How does it know what I played?</summary>
+          <div class="ans">
+            Two ways: it watches for game processes while it runs, and it can passively detect
+            sessions even if you launched the game yourself. Retro games and emulators are first
+            class too — with RetroAchievements support.
+          </div>
+        </details>
+        <details>
+          <summary>What happens to my history if I uninstall?</summary>
+          <div class="ans">
+            Uninstalling removes the app only. Your data folder stays put — reinstall and everything
+            is exactly where you left it. Delete the folder yourself if you want it fully gone.
+          </div>
+        </details>
+        <details>
+          <summary>It crashed / something looks wrong — what do I do?</summary>
+          <div class="ans">
+            It's a one-person project — rough edges happen and reports genuinely help.
+            <a href="https://github.com/jonnym69-ai/the-gamepilot/issues">Open an issue</a> or leave a
+            comment on the
+            <a href="https://moz91.itch.io/gamepilot">itch.io page</a>.
+          </div>
+        </details>
+      </section>
+
+      <p class="note">
+        GamePilot is free, open source (MIT), and a one-person project.
+        <a href="https://github.com/jonnym69-ai/the-gamepilot">Source on GitHub</a> ·
+        <a href="https://moz91.itch.io/gamepilot">itch.io</a>
+      </p>
+    </div>
+  </body>
+</html>
