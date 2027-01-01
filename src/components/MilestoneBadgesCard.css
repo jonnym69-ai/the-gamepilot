@@ -1,0 +1,82 @@
+.milestone-badges-card .identity-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.milestone-badges-list {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.milestone-badges-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.milestone-badges-game {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.milestone-badges-name {
+  font-weight: 700;
+  font-size: 0.85rem;
+  color: var(--text-primary, #f1f5f9);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.milestone-badges-date {
+  flex-shrink: 0;
+  font-size: 0.7rem;
+  color: var(--text-tertiary, rgba(255, 255, 255, 0.5));
+}
+
+.milestone-badges-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.milestone-badge-chip {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  padding: 3px 8px;
+  border: 1px solid rgba(255, 200, 90, 0.35);
+  border-radius: 999px;
+  background: rgba(255, 200, 90, 0.1);
+  color: #ffd98a;
+  font-size: 0.66rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.milestone-badge-more {
+  border-color: transparent;
+  background: transparent;
+  color: var(--text-tertiary, rgba(255, 255, 255, 0.55));
+}
+
+@supports (color: color-mix(in srgb, red, blue)) {
+  .milestone-badge-chip {
+    color: color-mix(in srgb, #ffd98a 60%, var(--text-primary, #f1f5f9));
+  }
+}
+
+.milestone-badges-more {
+  margin: 12px 0 0;
+  font-size: 0.72rem;
+  color: var(--text-tertiary, rgba(255, 255, 255, 0.5));
+  font-style: italic;
+}

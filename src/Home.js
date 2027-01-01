@@ -58,6 +58,7 @@ import {
 } from './components/IdentityWidgets';
 import AchievementCompletionCard from './components/AchievementCompletionCard';
 import EraArchiveCard from './components/EraArchiveCard';
+import MilestoneBadgesCard from './components/MilestoneBadgesCard';
 import { formatPrice, getCurrentCurrency } from './CurrencyConverter';
 import GettingStartedModal from './components/GettingStartedModal';
 import {
@@ -1548,6 +1549,7 @@ function Home({
             <CurrentEraCard library={safeLibrary} />
             <EraArchiveCard />
             <CurrentChampionCard library={safeLibrary} />
+            <MilestoneBadgesCard />
             <BecauseYouAreSection
               library={library}
               platformIcons={PLATFORM_ICONS}
