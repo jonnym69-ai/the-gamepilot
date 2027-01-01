@@ -32,6 +32,8 @@ _Last-seen captures and "where you left off" — see it in motion:_
 
 ![GamePilot last-seen captures demo](screenshots/gp-latest-feature.mov)
 
+**New here?** → [Quick start guide & FAQ](https://jonnym69-ai.github.io/the-gamepilot/) — what it is, setup in 5 minutes, and answers to the usual questions.
+
 </div>
 
 Steam knows your lifetime hours. GOG knows your last-played date. Nobody keeps the part that matters: the Tuesday nights, the month a single game owned you, the backlog title you finally finished at 2 a.m.
