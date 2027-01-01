@@ -59,17 +59,15 @@ No account, no telemetry, no AI in the app. Your library, sessions and story liv
 <details>
 <summary><strong>Full feature tour</strong> (screenshots)</summary>
 
-| Your story — eras and transitions                                    | Trending in your library                                                       |
-| -------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| ![Era transitions and your gaming story](screenshots/your-story.png) | ![Live Steam chart rank for your games](screenshots/trending-library.png)      |
-| Play Next — pick up where you left off                               | Daily discovery                                                                |
-| ![Play Next recommendation](screenshots/play-next.png)               | ![Daily spotlight with live facts](screenshots/daily-spotlight.png)            |
-| Can't decide?                                                        | Your top shelf                                                                 |
-| ![Picks scored by how you play](screenshots/cant-decide.png)         | ![All-time most played, ranked by your own hours](screenshots/top-shelf.png)   |
-| Seasonal shelves                                                     | Backlog Buster                                                                 |
-| ![Calendar-aware shelves](screenshots/seasonal-shelf.png)            | ![Perfect Play](screenshots/GamePilot%20Perfect%20Play%20Backlog%20Buster.gif) |
-| Library                                                              | Recent activity                                                                |
-| ![Your library](screenshots/GamePilot%20Your%20Library%20Today.gif)  | ![Session recaps](screenshots/recent-activity.png)                             |
+| The chronicle — your history as yearly volumes                                                              | Trending in your library                                                                    |
+| ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| ![Chronicle bookshelf](screenshots/Chronicle%20highlight%20bookshelf.png)                                   | ![Live Steam chart rank for your games](screenshots/trending-library.png)                   |
+| Every game's dossier — stats, notes and captures                                                            | Daily discovery                                                                             |
+| ![Game modal with stats, notes and captures](screenshots/Game%20modal%20stats%20notes%20and%20captures.png) | ![Daily spotlight with live facts](screenshots/daily-spotlight.png)                         |
+| Your library, unified across every launcher                                                                 | Activity — recaps, trending and captures                                                    |
+| ![Library view](screenshots/Library%20View%20unified%20mention.png)                                         | ![Activity tab](screenshots/Activity%20Tab%20trending%20last%20played%20%26%20captures.png) |
+| Discover — what's free and what's next                                                                      | Your most-played games                                                                      |
+| ![Discover tab](screenshots/Discover%20Tab%20Free%20Games%20section.png)                                    | ![Last 8 games](screenshots/last-8-games.png)                                               |
 
 </details>
 
