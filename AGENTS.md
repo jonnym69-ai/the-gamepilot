@@ -97,7 +97,9 @@ The typecheck command is optional for JS-only changes.
   - Build output: `dist/renderer/` (consumed by electron-builder).
   - Vendor libraries are split into separate chunks via `manualChunks`:
     `react-dom`, `react`, `router`, `icons` (lucide-react), `canvas`
-    (html2canvas), `charts` (recharts/d3). Main index chunk is ~574 KB.
+    (html2canvas), `charts` (recharts/d3). Main index chunk is ~522 KB;
+    the Home route chunk is ~219 KB with the non-Today view components
+    code-split into ~20 lazy chunks (see Home.js `React.lazy` block).
 - **Jest** is standalone (`jest.config.js` + `babel.config.js`), no longer
   depends on `react-scripts test`.
   - Babel presets: `@babel/preset-env`, `@babel/preset-react`,
@@ -145,8 +147,9 @@ The typecheck command is optional for JS-only changes.
 - `npm run lint:css` is fully clean (zero errors). Animation keyframes are
   namespaced per file (`doodle-*`, `cinematic-*`) rather than relying on
   globals defined elsewhere.
-- Main index chunk is ~576 KB, still above the 500 KB Vite warning
-  threshold. Further reduction would require lazy-loading services, which is
+- Main index chunk is ~522 KB, still above the 500 KB Vite warning
+  threshold. Home's non-Today view components are already lazy-loaded;
+  further reduction would require lazy-loading shared services, which is
   more invasive.
 - Session history uses localStorage; IndexedDB migration was evaluated and
   deferred — the dual-write system (localStorage + SQLite) works and the
