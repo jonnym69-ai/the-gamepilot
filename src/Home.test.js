@@ -1,7 +1,6 @@
 import React from 'react';
 import { configure, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 
-configure({ asyncUtilTimeout: 5000 });
 import { FreeGameRadar } from './services/FreeGameRadar';
 import { MemoryRouter, useNavigate } from 'react-router-dom';
 import Home from './Home';
@@ -11,6 +10,8 @@ import CurrentEraService from './services/CurrentEraService';
 import SessionRepository from './services/SessionRepository';
 import BuyRecommendationService from './services/BuyRecommendationService';
 import WishlistService from './services/WishlistService';
+
+configure({ asyncUtilTimeout: 5000 });
 
 jest.mock('./services/FreeGameRadar', () => ({
   ...jest.requireActual('./services/FreeGameRadar'),
@@ -105,8 +106,9 @@ test('manual views preserve deeper features and browser back navigation', async 
   fireEvent.click(navigation.getByRole('link', { name: 'Wishlist', exact: true }));
   expect(await screen.findByRole('heading', { name: 'Track What to Buy Next' })).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Go back' }));
-  await waitFor(() =>
-    expect(navigation.getByRole('link', { name: 'Identity' })).toHaveAttribute('aria-current', 'page')
+  await waitFor(
+    () => expect(navigation.getByRole('link', { name: 'Identity' })).toHaveAttribute('aria-current', 'page'),
+    { timeout: 5000 }
   );
   fireEvent.click(navigation.getByRole('link', { name: 'Today' }));
   expect(await screen.findByRole('main')).toHaveAttribute('aria-label', 'Today');
@@ -126,7 +128,9 @@ test('Discover leads with rediscovery and Epic offers without fetching them on T
   const main = within(screen.getByRole('main'));
   expect(main.getAllByRole('heading')[0]).toHaveTextContent("Can't decide?");
   fireEvent.click(screen.getByRole('link', { name: 'Activity', exact: true }));
-  await waitFor(() => expect(screen.queryByRole('heading', { name: 'Epic Free Games' })).not.toBeInTheDocument());
+  await waitFor(() => expect(screen.queryByRole('heading', { name: 'Epic Free Games' })).not.toBeInTheDocument(), {
+    timeout: 5000,
+  });
 });
 
 test('empty libraries get scan-first onboarding, not empty recommendation stacks', () => {
@@ -166,8 +170,9 @@ test('Chronicle has a dedicated view and Identity keeps a compact entry point', 
   setup({}, '/?view=identity');
   expect(await screen.findByText('Identity hub')).toBeInTheDocument();
   fireEvent.click(screen.getByRole('link', { name: 'Open your book →' }));
-  await waitFor(() =>
-    expect(screen.getByRole('link', { name: 'Chronicle', exact: true })).toHaveAttribute('aria-current', 'page')
+  await waitFor(
+    () => expect(screen.getByRole('link', { name: 'Chronicle', exact: true })).toHaveAttribute('aria-current', 'page'),
+    { timeout: 5000 }
   );
   expect(await screen.findByRole('heading', { name: 'Your gaming biography' })).toBeInTheDocument();
   expect(screen.getByRole('heading', { name: 'The Gaming Life of the Player' })).toBeInTheDocument();
@@ -198,8 +203,9 @@ test('Today preserves every Home tab and session control', async () => {
   const navigation = within(screen.getByRole('navigation', { name: 'Home sections' }));
   for (const view of ['Discover', 'Activity', 'Chronicle', 'Identity', 'Wishlist', 'Today']) {
     fireEvent.click(navigation.getByRole('link', { name: view, exact: true }));
-    await waitFor(() =>
-      expect(navigation.getByRole('link', { name: view, exact: true })).toHaveAttribute('aria-current', 'page')
+    await waitFor(
+      () => expect(navigation.getByRole('link', { name: view, exact: true })).toHaveAttribute('aria-current', 'page'),
+      { timeout: 5000 }
     );
   }
 });
