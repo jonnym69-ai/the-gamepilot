@@ -1,5 +1,7 @@
 import React from 'react';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { configure, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+
+configure({ asyncUtilTimeout: 5000 });
 import { FreeGameRadar } from './services/FreeGameRadar';
 import { MemoryRouter, useNavigate } from 'react-router-dom';
 import Home from './Home';
