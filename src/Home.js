@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, lazy, Suspense } from 'react';
 import NavBar from './NavBar';
 import { UserBehaviorProfile } from './services/UserBehaviorProfile';
 import BuyRecommendationService from './services/BuyRecommendationService';
@@ -10,15 +10,6 @@ import CollapsibleSection from './components/CollapsibleSection';
 import { BookOpen, Sparkles } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 import HomeDailyOverview, { HOME_VIEWS, HomeViewNavigation } from './components/HomeDailyOverview';
-import BacklogBusterList from './components/BacklogBusterList';
-import FinishableThisWeekend from './components/FinishableThisWeekend';
-import LibraryLeaderboard from './components/LibraryLeaderboard';
-import GamingDiaryFeed from './components/GamingDiaryFeed';
-import DiaryDigest from './components/DiaryDigest';
-import RecentCapturesStrip from './components/RecentCapturesStrip';
-import RecentlyUpdatedCard from './components/RecentlyUpdatedCard';
-import DiscoverHighlights from './components/DiscoverHighlights';
-import TrendingNowCard from './components/TrendingNowCard';
 import { RecommendationEngine } from './services/RecommendationEngine';
 import { BacklogCoachService } from './services/BacklogCoachService';
 import { getFamiliarityBias, setFamiliarityBias } from './services/RecommendationWeights';
@@ -28,26 +19,11 @@ import './Home.css';
 import './LibraryValue.css';
 import HomeLayoutContent, { getTodayLayoutStyle } from './components/HomeLayoutContent';
 import LazyImage from './components/LazyImage';
-import WishlistSection from './components/WishlistSection';
-import EnergyVibePicker from './components/EnergyVibePicker';
-import LibrarianHubCarousel from './components/LibrarianHubCarousel';
-import GamerIdentityCard from './components/GamerIdentityCard';
-import ChronicleCard from './components/ChronicleCard';
-import RecentlyPlayedShelf from './components/RecentlyPlayedShelf';
-import WelcomeBackCard from './components/WelcomeBackCard';
 import { SessionService } from './services/SessionService';
 import { WelcomeBackService } from './services/WelcomeBackService';
 import StorageService from './services/StorageService';
 import SessionRepository from './services/SessionRepository';
 import { HomeSection } from './components/HomeSectionPrimitives';
-import {
-  TuneYourNextPickSection,
-  PerfectPlayResultSection,
-  RecommendationResultsSection,
-  SurpriseGameResultSection,
-  RediscoverResultSection,
-} from './components/RecommendationShelves';
-import { LibraryTodaySection } from './components/LibraryTodaySection';
 import {
   CurrentEraCard,
   WeeklyPlaySnapshot,
@@ -56,9 +32,6 @@ import {
   RecentSessionsSummary,
   CurrentChampionCard,
 } from './components/IdentityWidgets';
-import AchievementCompletionCard from './components/AchievementCompletionCard';
-import EraArchiveCard from './components/EraArchiveCard';
-import MilestoneBadgesCard from './components/MilestoneBadgesCard';
 import { formatPrice, getCurrentCurrency } from './CurrencyConverter';
 import GettingStartedModal from './components/GettingStartedModal';
 import {
@@ -67,6 +40,44 @@ import {
   formatPlaytime,
   formatLastPlayed,
 } from './utils/homeHelpers';
+
+const BacklogBusterList = lazy(() => import('./components/BacklogBusterList'));
+const FinishableThisWeekend = lazy(() => import('./components/FinishableThisWeekend'));
+const LibraryLeaderboard = lazy(() => import('./components/LibraryLeaderboard'));
+const GamingDiaryFeed = lazy(() => import('./components/GamingDiaryFeed'));
+const DiaryDigest = lazy(() => import('./components/DiaryDigest'));
+const RecentCapturesStrip = lazy(() => import('./components/RecentCapturesStrip'));
+const RecentlyUpdatedCard = lazy(() => import('./components/RecentlyUpdatedCard'));
+const DiscoverHighlights = lazy(() => import('./components/DiscoverHighlights'));
+const TrendingNowCard = lazy(() => import('./components/TrendingNowCard'));
+const WishlistSection = lazy(() => import('./components/WishlistSection'));
+const EnergyVibePicker = lazy(() => import('./components/EnergyVibePicker'));
+const LibrarianHubCarousel = lazy(() => import('./components/LibrarianHubCarousel'));
+const GamerIdentityCard = lazy(() => import('./components/GamerIdentityCard'));
+const ChronicleCard = lazy(() => import('./components/ChronicleCard'));
+const RecentlyPlayedShelf = lazy(() => import('./components/RecentlyPlayedShelf'));
+const WelcomeBackCard = lazy(() => import('./components/WelcomeBackCard'));
+const AchievementCompletionCard = lazy(() => import('./components/AchievementCompletionCard'));
+const EraArchiveCard = lazy(() => import('./components/EraArchiveCard'));
+const MilestoneBadgesCard = lazy(() => import('./components/MilestoneBadgesCard'));
+const LibraryTodaySection = lazy(() =>
+  import('./components/LibraryTodaySection').then((m) => ({ default: m.LibraryTodaySection }))
+);
+const TuneYourNextPickSection = lazy(() =>
+  import('./components/RecommendationShelves').then((m) => ({ default: m.TuneYourNextPickSection }))
+);
+const PerfectPlayResultSection = lazy(() =>
+  import('./components/RecommendationShelves').then((m) => ({ default: m.PerfectPlayResultSection }))
+);
+const RecommendationResultsSection = lazy(() =>
+  import('./components/RecommendationShelves').then((m) => ({ default: m.RecommendationResultsSection }))
+);
+const SurpriseGameResultSection = lazy(() =>
+  import('./components/RecommendationShelves').then((m) => ({ default: m.SurpriseGameResultSection }))
+);
+const RediscoverResultSection = lazy(() =>
+  import('./components/RecommendationShelves').then((m) => ({ default: m.RediscoverResultSection }))
+);
 
 // Use centralized platform constants
 const platformIcons = PLATFORM_ICONS;
@@ -1421,286 +1432,290 @@ function Home({
         />
       )}
 
-      {homeView === 'activity' && welcomeBackVisible && welcomeBackData && (
-        <WelcomeBackCard
-          data={welcomeBackData}
-          onLaunchGame={onLaunchGame}
-          onDismiss={handleDismissWelcomeBack}
-          onOptOut={handleOptOutWelcomeBack}
-        />
-      )}
+      <Suspense fallback={null}>
+        {homeView === 'activity' && welcomeBackVisible && welcomeBackData && (
+          <WelcomeBackCard
+            data={welcomeBackData}
+            onLaunchGame={onLaunchGame}
+            onDismiss={handleDismissWelcomeBack}
+            onOptOut={handleOptOutWelcomeBack}
+          />
+        )}
 
-      {homeView !== 'today' && (
-        <HomeLayoutContent view={homeView}>
-          <div className="home-discovery-highlights">
-            <TrendingNowCard library={library} onLaunchGame={handleTrackedLaunch} />
-            <DiscoverHighlights library={library} onLaunchGame={onLaunchGame} activeSessions={activeSessions} />
-          </div>
-          <div className="home-chronicle-section">
-            <ChronicleCard library={library} username={username} />
-          </div>
-          <div className="home-persona-section">
-            <div className="result-card identity-card chronicle-card chronicle-entry-card">
-              <BookOpen size={22} aria-hidden="true" />
-              <div>
-                <h3>Your Chronicle</h3>
-                <p>Your gaming life, written as an illustrated book with the session receipts behind it.</p>
-              </div>
-              <Link to="/?view=chronicle">Open your book →</Link>
+        {homeView !== 'today' && (
+          <HomeLayoutContent view={homeView}>
+            <div className="home-discovery-highlights">
+              <TrendingNowCard library={library} onLaunchGame={handleTrackedLaunch} />
+              <DiscoverHighlights library={library} onLaunchGame={onLaunchGame} activeSessions={activeSessions} />
             </div>
-            <LibrarianHubCarousel library={library} onLaunchGame={onLaunchGame} />
-            <AchievementCompletionCard library={library} />
-          </div>
+            <div className="home-chronicle-section">
+              <ChronicleCard library={library} username={username} />
+            </div>
+            <div className="home-persona-section">
+              <div className="result-card identity-card chronicle-card chronicle-entry-card">
+                <BookOpen size={22} aria-hidden="true" />
+                <div>
+                  <h3>Your Chronicle</h3>
+                  <p>Your gaming life, written as an illustrated book with the session receipts behind it.</p>
+                </div>
+                <Link to="/?view=chronicle">Open your book →</Link>
+              </div>
+              <LibrarianHubCarousel library={library} onLaunchGame={onLaunchGame} />
+              <AchievementCompletionCard library={library} />
+            </div>
 
-          <div className="home-activity-section">
-            <nav className="home-view-links" aria-label="Activity details">
-              <Link to="/recent-activity">Session history</Link>
-              <Link to="/timeline">Hall of Champions</Link>
-            </nav>
-            <LibraryLeaderboard library={library} onLaunchGame={handleTrackedLaunch} />
-            <RecentlyPlayedShelf library={library} onLaunchGame={onLaunchGame} />
-            <RecentCapturesStrip library={library} />
-            <RecentlyUpdatedCard library={library} />
-            <RecentSessionsSummary />
-            <DiaryDigest />
-            <GamingDiaryFeed games={library} />
-            <WeeklyPlaySnapshot weeklyStats={weeklyHabitStats} streaks={streaks} />
-          </div>
+            <div className="home-activity-section">
+              <nav className="home-view-links" aria-label="Activity details">
+                <Link to="/recent-activity">Session history</Link>
+                <Link to="/timeline">Hall of Champions</Link>
+              </nav>
+              <LibraryLeaderboard library={library} onLaunchGame={handleTrackedLaunch} />
+              <RecentlyPlayedShelf library={library} onLaunchGame={onLaunchGame} />
+              <RecentCapturesStrip library={library} />
+              <RecentlyUpdatedCard library={library} />
+              <RecentSessionsSummary />
+              <DiaryDigest />
+              <GamingDiaryFeed games={library} />
+              <WeeklyPlaySnapshot weeklyStats={weeklyHabitStats} streaks={streaks} />
+            </div>
 
-          {similarToRecentShelf}
+            {similarToRecentShelf}
 
-          <CollapsibleSection
-            title="More ways to choose"
-            subtitle="Energy, familiarity and fresh picks."
-            className="home-discover-section"
-          >
-            {Array.isArray(library) && library.length > 0 && (
-              <EnergyVibePicker library={library} onLaunchGame={onLaunchGame} />
-            )}
-            <FamiliarOrFreshNudge
-              library={library}
-              onLaunchGame={onLaunchGame}
-              formatPlaytime={formatPlaytime}
-              formatLastPlayed={formatLastPlayed}
-            />
-          </CollapsibleSection>
-
-          <CollapsibleSection
-            className="home-library-section"
-            title="Library shelves"
-            subtitle="Continue playing, favourites and rediscovery when you want more options."
-          >
-            <LibraryTodaySection
-              homeShelfCards={homeShelfCards}
-              weeklyPlayDays={weeklyPlayDays}
-              weeklyPlaytimeHours={weeklyPlaytimeHours}
-              recentLibraryActivity={recentLibraryActivity}
-              tonightPickGame={tonightPickGame}
-              tonightPickEntry={tonightPickEntry}
-              tonightPickArtwork={tonightPickArtwork}
-              tonightPickPlaceholder={tonightPickPlaceholder}
-              continuePlayingGame={continuePlayingGame}
-              continuePlayingEntry={continuePlayingEntry}
-              continuePlayingArtwork={continuePlayingArtwork}
-              continuePlayingPlaceholder={continuePlayingPlaceholder}
-              rediscoverShelfGame={rediscoverShelfGame}
-              rediscoverShelfEntry={rediscoverShelfEntry}
-              rediscoverShelfArtwork={rediscoverShelfArtwork}
-              rediscoverShelfPlaceholder={rediscoverShelfPlaceholder}
-              favoriteShelfGame={favoriteShelfGame}
-              favoriteShelfArtwork={favoriteShelfArtwork}
-              favoriteShelfPlaceholder={favoriteShelfPlaceholder}
-              surpriseShelfGame={surpriseShelfGame}
-              surpriseShelfEntry={surpriseShelfEntry}
-              surpriseShelfArtwork={surpriseShelfArtwork}
-              surpriseShelfPlaceholder={surpriseShelfPlaceholder}
-              surpriseCycling={surpriseCycling}
-              platformIcons={platformIcons}
-              onLaunchTonightPick={launchTonightPick}
-              onLaunchContinuePlaying={launchContinuePlaying}
-              onLaunchRediscover={launchRediscoverShelf}
-              onLaunchFavorite={launchFavoriteShelf}
-              onLaunchSurpriseShelf={launchSurpriseShelf}
-              onViewSurpriseShelfStore={openSurpriseShelfOnSteam}
-              formatLastPlayed={formatLastPlayed}
-              formatPlaytime={formatPlaytime}
-              familiarityBias={homeFamiliarityBias}
-              onFamiliarityChange={handleFamiliarityChange}
-              buyEntry={buyShelfEntry}
-              buyEntryIndex={buyShelfIndex}
-              buyEntryCount={buyEntries.length}
-              onBuyNext={handleNextBuy}
-              onBuyPrev={handlePrevBuy}
-            />
-          </CollapsibleSection>
-
-          <HomeSection
-            className="home-persona-section home-persona-primary"
-            eyebrow="Who You Are"
-            title="Your Gaming Persona"
-            copy="Built from what you're playing right now — then roasted. This is what powers your recommendations."
-            compact
-          >
-            <nav className="home-view-links" aria-label="Identity details">
-              <Link to="/profile">Full profile</Link>
-              <Link to="/year-in-review">Your Gaming Life</Link>
-            </nav>
-            <GamerIdentityCard library={library} />
-            <CurrentEraCard library={safeLibrary} />
-            <EraArchiveCard />
-            <CurrentChampionCard library={safeLibrary} />
-            <MilestoneBadgesCard />
-            <BecauseYouAreSection
-              library={library}
-              platformIcons={PLATFORM_ICONS}
-              formatPlaytime={formatPlaytime}
-              onLaunchGame={onLaunchGame}
-              getGameCardClass={getGameCardClass}
-            />
-          </HomeSection>
-
-          <HomeSection
-            className="home-tools-section"
-            eyebrow="Find Your Next Game"
-            title="Perfect Play"
-            copy="Match mood, genre, and session length to find the right game right now."
-            compact
-          >
-            <TuneYourNextPickSection
-              mood={mood}
-              selectedGenre={selectedGenre}
-              time={time}
-              availableMoods={availableMoods}
-              availableGenres={availableGenres}
-              onMoodChange={handleMoodSelection}
-              onGenreChange={handleGenreSelection}
-              onTimeChange={setTime}
-              onFindPerfectPlay={handlePerfectPlaySearch}
-              onSurpriseMe={handleSurpriseSearch}
-              onRediscover={handleRediscoverSearch}
-            />
-            <RecommendationResultsSection hasResults={perfectPlayResult || surpriseGameResult || rediscoverGameResult}>
-              <PerfectPlayResultSection
-                result={perfectPlayResult}
-                entries={perfectPlayEntries}
-                getGameCardClass={getGameCardClass}
-                platformIcons={platformIcons}
+            <CollapsibleSection
+              title="More ways to choose"
+              subtitle="Energy, familiarity and fresh picks."
+              className="home-discover-section"
+            >
+              {Array.isArray(library) && library.length > 0 && (
+                <EnergyVibePicker library={library} onLaunchGame={onLaunchGame} />
+              )}
+              <FamiliarOrFreshNudge
+                library={library}
+                onLaunchGame={onLaunchGame}
                 formatPlaytime={formatPlaytime}
-                handleTrackedLaunch={handleTrackedLaunch}
-                renderEndSessionButton={renderEndSessionButton}
-                renderRecommendationFeedback={renderRecommendationFeedback}
-                onClear={clearPerfectPlayResult}
+                formatLastPlayed={formatLastPlayed}
               />
-              <SurpriseGameResultSection
-                result={surpriseGameResult}
-                game={surpriseGame}
-                entry={surpriseEntry}
-                artwork={surpriseGameArtwork}
-                placeholder={surpriseGamePlaceholder}
-                platformIcons={platformIcons}
-                formatPlaytime={formatPlaytime}
-                handleTrackedLaunch={handleTrackedLaunch}
-                renderEndSessionButton={renderEndSessionButton}
-                renderRecommendationFeedback={renderRecommendationFeedback}
-                onClear={clearSurpriseResult}
-              />
-              <RediscoverResultSection
-                result={rediscoverGameResult}
-                entries={rediscoverEntries}
-                getGameCardClass={getGameCardClass}
-                platformIcons={platformIcons}
-                formatPlaytime={formatPlaytime}
-                handleTrackedLaunch={handleTrackedLaunch}
-                renderEndSessionButton={renderEndSessionButton}
-                renderRecommendationFeedback={renderRecommendationFeedback}
-                onClose={closeRediscoverResult}
-              />
-            </RecommendationResultsSection>
-          </HomeSection>
+            </CollapsibleSection>
 
-          {backlogQueue.length > 0 && (
+            <CollapsibleSection
+              className="home-library-section"
+              title="Library shelves"
+              subtitle="Continue playing, favourites and rediscovery when you want more options."
+            >
+              <LibraryTodaySection
+                homeShelfCards={homeShelfCards}
+                weeklyPlayDays={weeklyPlayDays}
+                weeklyPlaytimeHours={weeklyPlaytimeHours}
+                recentLibraryActivity={recentLibraryActivity}
+                tonightPickGame={tonightPickGame}
+                tonightPickEntry={tonightPickEntry}
+                tonightPickArtwork={tonightPickArtwork}
+                tonightPickPlaceholder={tonightPickPlaceholder}
+                continuePlayingGame={continuePlayingGame}
+                continuePlayingEntry={continuePlayingEntry}
+                continuePlayingArtwork={continuePlayingArtwork}
+                continuePlayingPlaceholder={continuePlayingPlaceholder}
+                rediscoverShelfGame={rediscoverShelfGame}
+                rediscoverShelfEntry={rediscoverShelfEntry}
+                rediscoverShelfArtwork={rediscoverShelfArtwork}
+                rediscoverShelfPlaceholder={rediscoverShelfPlaceholder}
+                favoriteShelfGame={favoriteShelfGame}
+                favoriteShelfArtwork={favoriteShelfArtwork}
+                favoriteShelfPlaceholder={favoriteShelfPlaceholder}
+                surpriseShelfGame={surpriseShelfGame}
+                surpriseShelfEntry={surpriseShelfEntry}
+                surpriseShelfArtwork={surpriseShelfArtwork}
+                surpriseShelfPlaceholder={surpriseShelfPlaceholder}
+                surpriseCycling={surpriseCycling}
+                platformIcons={platformIcons}
+                onLaunchTonightPick={launchTonightPick}
+                onLaunchContinuePlaying={launchContinuePlaying}
+                onLaunchRediscover={launchRediscoverShelf}
+                onLaunchFavorite={launchFavoriteShelf}
+                onLaunchSurpriseShelf={launchSurpriseShelf}
+                onViewSurpriseShelfStore={openSurpriseShelfOnSteam}
+                formatLastPlayed={formatLastPlayed}
+                formatPlaytime={formatPlaytime}
+                familiarityBias={homeFamiliarityBias}
+                onFamiliarityChange={handleFamiliarityChange}
+                buyEntry={buyShelfEntry}
+                buyEntryIndex={buyShelfIndex}
+                buyEntryCount={buyEntries.length}
+                onBuyNext={handleNextBuy}
+                onBuyPrev={handlePrevBuy}
+              />
+            </CollapsibleSection>
+
             <HomeSection
-              className="home-backlog-section"
-              eyebrow="Battle The Backlog"
-              title="Your Backlog Plan"
-              copy={backlogPlan?.message || 'Backlog games matched to how you actually play right now.'}
+              className="home-persona-section home-persona-primary"
+              eyebrow="Who You Are"
+              title="Your Gaming Persona"
+              copy="Built from what you're playing right now — then roasted. This is what powers your recommendations."
               compact
             >
-              <div className="home-backlog-stats">
-                {backlogPlan?.summary && (
-                  <div className="home-backlog-stat-bar">
-                    <span className="home-backlog-stat-item">
-                      <strong>{backlogPlan.summary.backlogCount}</strong> in backlog
-                    </span>
-                    <span className="home-backlog-stat-item">
-                      <strong>~{backlogPlan.summary.hoursToClear}h</strong> to sample the pile
-                    </span>
-                    <span className="home-backlog-stat-item">
-                      <strong>{backlogPlan.summary.clearedThisMonth}</strong> cleared this month
-                    </span>
-                  </div>
-                )}
-              </div>
-              <BacklogBusterList library={library} onLaunchGame={handleTrackedLaunch} />
-              <FinishableThisWeekend library={library} onLaunchGame={handleTrackedLaunch} />
-              <div className="home-backlog-games">
-                {backlogQueue.map((entry, i) => {
-                  const game = entry?.game;
-                  if (!game) return null;
-                  const { artwork, placeholder } = resolveGameArtworkBundle(game, { surface: 'portrait' });
-                  const reasons = entry?.reasons || [];
-                  const isTonightPick = i === 0;
-                  return (
-                    <div
-                      key={`${game.appid || game.name}-${i}`}
-                      className={`home-backlog-game-card ${getGameCardClass(game)}${isTonightPick ? ' tonight-pick' : ''}`}
-                      onClick={() => handleTrackedLaunch(game)}
-                    >
-                      {isTonightPick && <span className="home-backlog-tonight-badge">Tonight's backlog pick</span>}
-                      <div className="home-backlog-game-artwork">
-                        <LazyImage src={artwork} alt={game.name} placeholder={placeholder} />
-                      </div>
-                      <div className="home-backlog-game-info">
-                        <span className="home-backlog-game-title">{game.name}</span>
-                        {reasons.length > 0 && <span className="home-backlog-game-reason">{reasons[0]}</span>}
-                        {entry?.estimatedMinutes && (
-                          <span className="home-backlog-game-time">
-                            ~{Math.round(entry.estimatedMinutes / 60)}h to finish
-                          </span>
-                        )}
-                      </div>
+              <nav className="home-view-links" aria-label="Identity details">
+                <Link to="/profile">Full profile</Link>
+                <Link to="/year-in-review">Your Gaming Life</Link>
+              </nav>
+              <GamerIdentityCard library={library} />
+              <CurrentEraCard library={safeLibrary} />
+              <EraArchiveCard />
+              <CurrentChampionCard library={safeLibrary} />
+              <MilestoneBadgesCard />
+              <BecauseYouAreSection
+                library={library}
+                platformIcons={PLATFORM_ICONS}
+                formatPlaytime={formatPlaytime}
+                onLaunchGame={onLaunchGame}
+                getGameCardClass={getGameCardClass}
+              />
+            </HomeSection>
+
+            <HomeSection
+              className="home-tools-section"
+              eyebrow="Find Your Next Game"
+              title="Perfect Play"
+              copy="Match mood, genre, and session length to find the right game right now."
+              compact
+            >
+              <TuneYourNextPickSection
+                mood={mood}
+                selectedGenre={selectedGenre}
+                time={time}
+                availableMoods={availableMoods}
+                availableGenres={availableGenres}
+                onMoodChange={handleMoodSelection}
+                onGenreChange={handleGenreSelection}
+                onTimeChange={setTime}
+                onFindPerfectPlay={handlePerfectPlaySearch}
+                onSurpriseMe={handleSurpriseSearch}
+                onRediscover={handleRediscoverSearch}
+              />
+              <RecommendationResultsSection
+                hasResults={perfectPlayResult || surpriseGameResult || rediscoverGameResult}
+              >
+                <PerfectPlayResultSection
+                  result={perfectPlayResult}
+                  entries={perfectPlayEntries}
+                  getGameCardClass={getGameCardClass}
+                  platformIcons={platformIcons}
+                  formatPlaytime={formatPlaytime}
+                  handleTrackedLaunch={handleTrackedLaunch}
+                  renderEndSessionButton={renderEndSessionButton}
+                  renderRecommendationFeedback={renderRecommendationFeedback}
+                  onClear={clearPerfectPlayResult}
+                />
+                <SurpriseGameResultSection
+                  result={surpriseGameResult}
+                  game={surpriseGame}
+                  entry={surpriseEntry}
+                  artwork={surpriseGameArtwork}
+                  placeholder={surpriseGamePlaceholder}
+                  platformIcons={platformIcons}
+                  formatPlaytime={formatPlaytime}
+                  handleTrackedLaunch={handleTrackedLaunch}
+                  renderEndSessionButton={renderEndSessionButton}
+                  renderRecommendationFeedback={renderRecommendationFeedback}
+                  onClear={clearSurpriseResult}
+                />
+                <RediscoverResultSection
+                  result={rediscoverGameResult}
+                  entries={rediscoverEntries}
+                  getGameCardClass={getGameCardClass}
+                  platformIcons={platformIcons}
+                  formatPlaytime={formatPlaytime}
+                  handleTrackedLaunch={handleTrackedLaunch}
+                  renderEndSessionButton={renderEndSessionButton}
+                  renderRecommendationFeedback={renderRecommendationFeedback}
+                  onClose={closeRediscoverResult}
+                />
+              </RecommendationResultsSection>
+            </HomeSection>
+
+            {backlogQueue.length > 0 && (
+              <HomeSection
+                className="home-backlog-section"
+                eyebrow="Battle The Backlog"
+                title="Your Backlog Plan"
+                copy={backlogPlan?.message || 'Backlog games matched to how you actually play right now.'}
+                compact
+              >
+                <div className="home-backlog-stats">
+                  {backlogPlan?.summary && (
+                    <div className="home-backlog-stat-bar">
+                      <span className="home-backlog-stat-item">
+                        <strong>{backlogPlan.summary.backlogCount}</strong> in backlog
+                      </span>
+                      <span className="home-backlog-stat-item">
+                        <strong>~{backlogPlan.summary.hoursToClear}h</strong> to sample the pile
+                      </span>
+                      <span className="home-backlog-stat-item">
+                        <strong>{backlogPlan.summary.clearedThisMonth}</strong> cleared this month
+                      </span>
                     </div>
-                  );
-                })}
+                  )}
+                </div>
+                <BacklogBusterList library={library} onLaunchGame={handleTrackedLaunch} />
+                <FinishableThisWeekend library={library} onLaunchGame={handleTrackedLaunch} />
+                <div className="home-backlog-games">
+                  {backlogQueue.map((entry, i) => {
+                    const game = entry?.game;
+                    if (!game) return null;
+                    const { artwork, placeholder } = resolveGameArtworkBundle(game, { surface: 'portrait' });
+                    const reasons = entry?.reasons || [];
+                    const isTonightPick = i === 0;
+                    return (
+                      <div
+                        key={`${game.appid || game.name}-${i}`}
+                        className={`home-backlog-game-card ${getGameCardClass(game)}${isTonightPick ? ' tonight-pick' : ''}`}
+                        onClick={() => handleTrackedLaunch(game)}
+                      >
+                        {isTonightPick && <span className="home-backlog-tonight-badge">Tonight's backlog pick</span>}
+                        <div className="home-backlog-game-artwork">
+                          <LazyImage src={artwork} alt={game.name} placeholder={placeholder} />
+                        </div>
+                        <div className="home-backlog-game-info">
+                          <span className="home-backlog-game-title">{game.name}</span>
+                          {reasons.length > 0 && <span className="home-backlog-game-reason">{reasons[0]}</span>}
+                          {entry?.estimatedMinutes && (
+                            <span className="home-backlog-game-time">
+                              ~{Math.round(entry.estimatedMinutes / 60)}h to finish
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </HomeSection>
+            )}
+
+            <CollapsibleSection
+              title="Buy Next"
+              subtitle="What to buy next — only when something actually fits what you play."
+              className="home-buy-next-section"
+              defaultOpen
+            >
+              {renderBuyRecommendations()}
+            </CollapsibleSection>
+
+            <HomeSection
+              className="home-wishlist-section"
+              eyebrow="Your Wishlist"
+              title="Track What to Buy Next"
+              copy="Add games you're considering. GamePilot ranks them by what you actually play and watches for price drops."
+              compact
+            >
+              <WishlistSection library={library} platformIcons={platformIcons} onLaunchGame={onLaunchGame} />
+              <div className="home-wishlist-footer-link">
+                <a href="#/wishlist" title="Open the full wishlist page with similar-game discovery">
+                  View full wishlist &rarr;
+                </a>
               </div>
             </HomeSection>
-          )}
-
-          <CollapsibleSection
-            title="Buy Next"
-            subtitle="What to buy next — only when something actually fits what you play."
-            className="home-buy-next-section"
-            defaultOpen
-          >
-            {renderBuyRecommendations()}
-          </CollapsibleSection>
-
-          <HomeSection
-            className="home-wishlist-section"
-            eyebrow="Your Wishlist"
-            title="Track What to Buy Next"
-            copy="Add games you're considering. GamePilot ranks them by what you actually play and watches for price drops."
-            compact
-          >
-            <WishlistSection library={library} platformIcons={platformIcons} onLaunchGame={onLaunchGame} />
-            <div className="home-wishlist-footer-link">
-              <a href="#/wishlist" title="Open the full wishlist page with similar-game discovery">
-                View full wishlist &rarr;
-              </a>
-            </div>
-          </HomeSection>
-        </HomeLayoutContent>
-      )}
+          </HomeLayoutContent>
+        )}
+      </Suspense>
 
       <GettingStartedModal
         isOpen={showGettingStarted}

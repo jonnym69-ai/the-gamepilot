@@ -1,5 +1,5 @@
 import React from 'react';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { FreeGameRadar } from './services/FreeGameRadar';
 import { MemoryRouter, useNavigate } from 'react-router-dom';
 import Home from './Home';
@@ -86,43 +86,45 @@ test('Today shows the decision, Spotlight and compact story without mounting the
   expect(launch).toHaveBeenLastCalledWith(expect.objectContaining({ name: 'Terraria' }));
 });
 
-test('manual views preserve deeper features and browser back navigation', () => {
+test('manual views preserve deeper features and browser back navigation', async () => {
   setup();
   const navigation = within(screen.getByRole('navigation', { name: 'Home sections' }));
   fireEvent.click(navigation.getByRole('link', { name: 'Discover' }));
-  expect(screen.getByRole('heading', { name: 'Perfect Play', exact: true })).toBeInTheDocument();
+  expect(await screen.findByRole('heading', { name: 'Perfect Play', exact: true })).toBeInTheDocument();
   expect(screen.queryByRole('heading', { name: "Today's Spotlight" })).not.toBeInTheDocument();
   expect(navigation.getByRole('link', { name: 'Discover' })).toHaveAttribute('aria-current', 'page');
   fireEvent.click(navigation.getByRole('link', { name: 'Activity' }));
-  expect(screen.getByRole('link', { name: 'Session history' })).toHaveAttribute('href', '/recent-activity');
+  expect(await screen.findByRole('link', { name: 'Session history' })).toHaveAttribute('href', '/recent-activity');
   expect(screen.queryByRole('heading', { name: 'Perfect Play', exact: true })).not.toBeInTheDocument();
   fireEvent.click(navigation.getByRole('link', { name: 'Identity' }));
-  expect(screen.getByText('Identity hub')).toBeInTheDocument();
+  expect(await screen.findByText('Identity hub')).toBeInTheDocument();
   expect(screen.queryByText('Doodle & Paradox')).not.toBeInTheDocument();
   expect(screen.getByRole('link', { name: 'Full profile' })).toHaveAttribute('href', '/profile');
   fireEvent.click(navigation.getByRole('link', { name: 'Wishlist', exact: true }));
-  expect(screen.getByRole('heading', { name: 'Track What to Buy Next' })).toBeInTheDocument();
+  expect(await screen.findByRole('heading', { name: 'Track What to Buy Next' })).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Go back' }));
-  expect(navigation.getByRole('link', { name: 'Identity' })).toHaveAttribute('aria-current', 'page');
+  await waitFor(() =>
+    expect(navigation.getByRole('link', { name: 'Identity' })).toHaveAttribute('aria-current', 'page')
+  );
   fireEvent.click(navigation.getByRole('link', { name: 'Today' }));
-  expect(screen.getByRole('main')).toHaveAttribute('aria-label', 'Today');
+  expect(await screen.findByRole('main')).toHaveAttribute('aria-label', 'Today');
 });
 
-test('Discover leads with rediscovery and Epic offers without fetching them on Today', () => {
+test('Discover leads with rediscovery and Epic offers without fetching them on Today', async () => {
   setup();
   expect(FreeGameRadar.getEpicRadar).not.toHaveBeenCalled();
   expect(FreeGameRadar.getGiveaways).not.toHaveBeenCalled();
   expect(screen.queryByRole('button', { name: 'Free-to-play essentials' })).not.toBeInTheDocument();
   expect(screen.queryByRole('heading', { name: 'Epic Free Games' })).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole('link', { name: 'Discover', exact: true }));
-  expect(screen.getByRole('heading', { name: 'Epic Free Games' })).toBeInTheDocument();
+  expect(await screen.findByRole('heading', { name: 'Epic Free Games' })).toBeInTheDocument();
   expect(screen.getByRole('heading', { name: "Can't decide?" })).toBeInTheDocument();
   expect(screen.getByRole('heading', { name: 'Rediscover your library' })).toBeInTheDocument();
   expect(FreeGameRadar.getEpicRadar).toHaveBeenCalledTimes(1);
   const main = within(screen.getByRole('main'));
   expect(main.getAllByRole('heading')[0]).toHaveTextContent("Can't decide?");
   fireEvent.click(screen.getByRole('link', { name: 'Activity', exact: true }));
-  expect(screen.queryByRole('heading', { name: 'Epic Free Games' })).not.toBeInTheDocument();
+  await waitFor(() => expect(screen.queryByRole('heading', { name: 'Epic Free Games' })).not.toBeInTheDocument());
 });
 
 test('empty libraries get scan-first onboarding, not empty recommendation stacks', () => {
@@ -149,20 +151,23 @@ test('an invalid view falls back to Today and a missing pick has a useful fallba
   expect(screen.getByText(/No pick just yet/)).toBeInTheDocument();
 });
 
-test('a directly opened Identity view survives remounting', () => {
+test('a directly opened Identity view survives remounting', async () => {
   const { unmount } = setup({}, '/?view=identity');
   expect(screen.getByRole('link', { name: 'Identity', exact: true })).toHaveAttribute('aria-current', 'page');
   unmount();
   setup({}, '/?view=identity');
-  expect(screen.getByText('Identity hub')).toBeInTheDocument();
+  expect(await screen.findByText('Identity hub')).toBeInTheDocument();
   expect(screen.queryByRole('heading', { name: "Today's Spotlight" })).not.toBeInTheDocument();
 });
 
-test('Chronicle has a dedicated view and Identity keeps a compact entry point', () => {
+test('Chronicle has a dedicated view and Identity keeps a compact entry point', async () => {
   setup({}, '/?view=identity');
+  expect(await screen.findByText('Identity hub')).toBeInTheDocument();
   fireEvent.click(screen.getByRole('link', { name: 'Open your book →' }));
-  expect(screen.getByRole('link', { name: 'Chronicle', exact: true })).toHaveAttribute('aria-current', 'page');
-  expect(screen.getByRole('heading', { name: 'Your gaming biography' })).toBeInTheDocument();
+  await waitFor(() =>
+    expect(screen.getByRole('link', { name: 'Chronicle', exact: true })).toHaveAttribute('aria-current', 'page')
+  );
+  expect(await screen.findByRole('heading', { name: 'Your gaming biography' })).toBeInTheDocument();
   expect(screen.getByRole('heading', { name: 'The Gaming Life of the Player' })).toBeInTheDocument();
 });
 
@@ -180,7 +185,7 @@ test('Activity view explains empty states instead of showing a blank stack', () 
   expect(screen.getByText(/No sessions recorded yet/)).toBeInTheDocument();
 });
 
-test('Today preserves every Home tab and session control', () => {
+test('Today preserves every Home tab and session control', async () => {
   const endSession = jest.fn();
   setup({ activeSessions: { Hades: { startTime: Date.now() } }, endSession });
   expect(screen.getByRole('heading', { name: 'Play Next' })).toBeInTheDocument();
@@ -191,7 +196,9 @@ test('Today preserves every Home tab and session control', () => {
   const navigation = within(screen.getByRole('navigation', { name: 'Home sections' }));
   for (const view of ['Discover', 'Activity', 'Chronicle', 'Identity', 'Wishlist', 'Today']) {
     fireEvent.click(navigation.getByRole('link', { name: view, exact: true }));
-    expect(navigation.getByRole('link', { name: view, exact: true })).toHaveAttribute('aria-current', 'page');
+    await waitFor(() =>
+      expect(navigation.getByRole('link', { name: view, exact: true })).toHaveAttribute('aria-current', 'page')
+    );
   }
 });
 
