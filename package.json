@@ -150,7 +150,7 @@
     "publish": {
       "provider": "github",
       "owner": "jonnym69-ai",
-      "repo": "the-gamepilot"
+      "repo": "gamepilot"
     }
   }
 }

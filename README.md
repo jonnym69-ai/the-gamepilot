@@ -11,7 +11,7 @@ _Unify every launcher, revisit your past playthroughs, and stop staring at an en
 A private, local-first gaming biography and launcher for Windows. Real sessions across Steam, Epic, GOG, Battle.net, itch, Xbox, emulators and manual installs — turned into eras, personas, memoirs, vitals, smart picks and shareable stories.
 
 <p>
-  <a href="https://github.com/jonnym69-ai/the-gamepilot/releases/latest/download/GamePilot-Setup.exe">
+  <a href="https://github.com/jonnym69-ai/gamepilot/releases/latest/download/GamePilot-Setup.exe">
     <img src="https://img.shields.io/badge/Download-Windows%2010%2F11-0078D4?style=for-the-badge&logo=windows&logoColor=white" alt="Download GamePilot-Setup.exe for Windows">
   </a>
   <a href="https://moz91.itch.io/gamepilot">
@@ -20,8 +20,8 @@ A private, local-first gaming biography and launcher for Windows. Real sessions 
 </p>
 
 <p>
-  <a href="https://github.com/jonnym69-ai/the-gamepilot/releases/latest"><img src="https://img.shields.io/github/v/release/jonnym69-ai/the-gamepilot?label=release&style=flat-square" alt="Latest release"></a>
-  <a href="https://github.com/jonnym69-ai/the-gamepilot/actions/workflows/ci.yml"><img src="https://github.com/jonnym69-ai/the-gamepilot/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
+  <a href="https://github.com/jonnym69-ai/gamepilot/releases/latest"><img src="https://img.shields.io/github/v/release/jonnym69-ai/gamepilot?label=release&style=flat-square" alt="Latest release"></a>
+  <a href="https://github.com/jonnym69-ai/gamepilot/actions/workflows/ci.yml"><img src="https://github.com/jonnym69-ai/gamepilot/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
   <img src="https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-3a63d8?style=flat-square" alt="Windows 10 and 11">
   <img src="https://img.shields.io/badge/license-MIT-green?style=flat-square" alt="MIT license">
 </p>
@@ -32,7 +32,7 @@ _Last-seen captures and "where you left off" — see it in motion:_
 
 ![GamePilot last-seen captures demo](screenshots/gp-latest-feature.mov)
 
-**New here?** → [Quick start guide & FAQ](https://jonnym69-ai.github.io/the-gamepilot/) — what it is, setup in 5 minutes, and answers to the usual questions.
+**New here?** → [Quick start guide & FAQ](https://jonnym69-ai.github.io/gamepilot/) — what it is, setup in 5 minutes, and answers to the usual questions.
 
 </div>
 
@@ -44,7 +44,7 @@ No account, no telemetry, no AI in the app. Your library, sessions and story liv
 
 ## Download
 
-- **Windows:** [GamePilot-Setup.exe](https://github.com/jonnym69-ai/the-gamepilot/releases/latest/download/GamePilot-Setup.exe) — one click, auto-updates built in. SmartScreen will warn about the unsigned installer: **More info → Run anyway**.
+- **Windows:** [GamePilot-Setup.exe](https://github.com/jonnym69-ai/gamepilot/releases/latest/download/GamePilot-Setup.exe) — one click, auto-updates built in. SmartScreen will warn about the unsigned installer: **More info → Run anyway**.
 - **itch.io:** <https://moz91.itch.io/gamepilot>
 - **winget / Scoop:** manifests are prepared in [`packaging/`](packaging/README.md) and submitted with each release — `winget install --id Moz.GamePilot` once accepted.
 - **Linux:** paused — the Steam-only beta needs hardware validation, so no AppImage ships with the current release. The build stays in the tree (`npm run build-electron-linux`) if you want to try it yourself.

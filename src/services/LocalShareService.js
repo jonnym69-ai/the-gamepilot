@@ -43,12 +43,12 @@ const SHARE_CHANNELS = Object.freeze({
   facebook: {
     label: 'Facebook',
     buildUrl: (text) =>
-      `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent('https://github.com/jonnym69-ai/the-gamepilot/releases')}&quote=${encodeURIComponent(text)}`,
+      `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent('https://github.com/jonnym69-ai/gamepilot/releases')}&quote=${encodeURIComponent(text)}`,
   },
   linkedin: {
     label: 'LinkedIn',
     buildUrl: (text) =>
-      `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent('https://github.com/jonnym69-ai/the-gamepilot/releases')}&summary=${encodeURIComponent(text)}`,
+      `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent('https://github.com/jonnym69-ai/gamepilot/releases')}&summary=${encodeURIComponent(text)}`,
   },
   whatsapp: {
     label: 'WhatsApp',
@@ -114,7 +114,7 @@ export class LocalShareService {
         content: normalizedText || '',
         allowed_mentions: { parse: [] },
         username: 'GamePilot',
-        avatar_url: 'https://raw.githubusercontent.com/jonnym69-ai/the-gamepilot/main/public/gamepilotlogo.png',
+        avatar_url: 'https://raw.githubusercontent.com/jonnym69-ai/gamepilot/main/public/gamepilotlogo.png',
       });
 
       const electronAPI = typeof window !== 'undefined' ? window.electronAPI : null;
@@ -206,7 +206,7 @@ export class LocalShareService {
 
     lines.push('');
     lines.push('Get your own local-first recap:');
-    lines.push('https://github.com/jonnym69-ai/the-gamepilot/releases');
+    lines.push('https://github.com/jonnym69-ai/gamepilot/releases');
     lines.push('#GamePilot #LocalFirstGaming #OpenSource');
 
     return lines.join('\n');
@@ -475,7 +475,7 @@ export class LocalShareService {
       `⏱️ ${playtimeLabel} across ${gameCount} game${gameCount !== 1 ? 's' : ''}`,
       ``,
       `Tracked with GamePilot — my library, my stats, my machine.`,
-      `https://github.com/jonnym69-ai/the-gamepilot/releases`,
+      `https://github.com/jonnym69-ai/gamepilot/releases`,
       '#GamePilot #SteamHours #GamingStats',
     ];
     return lines.join('\n');
@@ -496,7 +496,7 @@ export class LocalShareService {
       `📊 Steam value: $${steam} (${steamGames} games)`,
       ``,
       `Get your own local-first breakdown:`,
-      `https://github.com/jonnym69-ai/the-gamepilot/releases`,
+      `https://github.com/jonnym69-ai/gamepilot/releases`,
       '#GamePilot #LibraryValue #SteamValue',
     ];
     return lines.join('\n');
@@ -598,7 +598,7 @@ export class LocalShareService {
 
     lines.push('');
     lines.push('Get your own local-first recap:');
-    lines.push('https://github.com/jonnym69-ai/the-gamepilot/releases');
+    lines.push('https://github.com/jonnym69-ai/gamepilot/releases');
     lines.push('#GamePilot #SteamHours #GamingStats');
 
     return lines.join('\n');
@@ -641,7 +641,7 @@ export class LocalShareService {
 
     lines.push('');
     lines.push('Get your own local-first library recap:');
-    lines.push('https://github.com/jonnym69-ai/the-gamepilot/releases');
+    lines.push('https://github.com/jonnym69-ai/gamepilot/releases');
     lines.push('#GamePilot #TopRated #Perfect10');
 
     return lines.join('\n');
@@ -690,7 +690,7 @@ export class LocalShareService {
 
     lines.push('');
     lines.push('Get your own local-first recap:');
-    lines.push('https://github.com/jonnym69-ai/the-gamepilot/releases');
+    lines.push('https://github.com/jonnym69-ai/gamepilot/releases');
     lines.push('#GamePilot #GamingStats');
 
     return lines.join('\n');
@@ -729,7 +729,7 @@ export class LocalShareService {
       `Top mood: ${dominantMood} · Top genre: ${dominantGenre} · Playstyle: ${identity.playStyle || 'Balanced'}`,
       '',
       'Generated locally by GamePilot.',
-      'https://github.com/jonnym69-ai/the-gamepilot/releases',
+      'https://github.com/jonnym69-ai/gamepilot/releases',
       '#GamePilot #PlayerIdentity',
     ];
 
@@ -794,7 +794,7 @@ export class LocalShareService {
     );
     lines.push('');
     lines.push('Get your own gaming persona at:');
-    lines.push('https://github.com/jonnym69-ai/the-gamepilot/releases');
+    lines.push('https://github.com/jonnym69-ai/gamepilot/releases');
     lines.push('#GamePilot #GamingPersona');
 
     return lines.join('\n');
