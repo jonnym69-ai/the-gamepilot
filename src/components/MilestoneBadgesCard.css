@@ -34,6 +34,12 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  text-decoration: none;
+}
+
+.milestone-badges-name:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .milestone-badges-date {

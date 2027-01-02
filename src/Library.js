@@ -23,7 +23,7 @@ import {
   Wrench,
   Bookmark,
 } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import NavBar from './NavBar';
 import GameModal from './components/GameModal';
 import LibraryAnalyticsPanel from './components/LibraryAnalyticsPanel';
@@ -281,6 +281,7 @@ function Library({
   currency = 'USD',
 }) {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { currentTheme } = useContext(ThemeContext);
   const { success, error: toastError } = useToast();
   const scanLibraryHandler = onScanLibrary || onScan || scanLocalLibrary || NOOP;
@@ -968,6 +969,31 @@ function Library({
     setIsModalOpen(false);
     setSelectedGame(null);
   }, []);
+
+  const deepLinkedGame = searchParams.get('game');
+  const deepLinkHandledRef = useRef(false);
+  useEffect(() => {
+    if (!deepLinkedGame || deepLinkHandledRef.current) return;
+    const list = Array.isArray(library) ? library : [];
+    if (list.length === 0) return;
+    const needle = deepLinkedGame.trim().toLowerCase();
+    const match = list.find(
+      (entry) =>
+        String(entry?.name || '')
+          .trim()
+          .toLowerCase() === needle
+    );
+    deepLinkHandledRef.current = true;
+    if (match) openGameModal(match);
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        next.delete('game');
+        return next;
+      },
+      { replace: true }
+    );
+  }, [deepLinkedGame, library, openGameModal, setSearchParams]);
 
   const handleScanLibrary = useCallback(async () => {
     if (loading) {

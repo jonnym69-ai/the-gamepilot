@@ -1,4 +1,5 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 import { Medal } from 'lucide-react';
 import BadgeService from '../services/BadgeService';
 import './MilestoneBadgesCard.css';
@@ -81,7 +82,13 @@ export default function MilestoneBadgesCard() {
           return (
             <li key={game.name} className="milestone-badges-row">
               <div className="milestone-badges-game">
-                <span className="milestone-badges-name">{game.name}</span>
+                <Link
+                  className="milestone-badges-name"
+                  to={`/library?game=${encodeURIComponent(game.name)}`}
+                  title={`Open ${game.name} in your library`}
+                >
+                  {game.name}
+                </Link>
                 {game.latestAt && <span className="milestone-badges-date">latest {formatDate(game.latestAt)}</span>}
               </div>
               <div className="milestone-badges-chips">

@@ -2,10 +2,13 @@ import React from 'react';
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import '@testing-library/jest-dom';
 
+var mockSearchParams = new URLSearchParams();
+var mockSetSearchParams = jest.fn();
 jest.mock(
   'react-router-dom',
   () => ({
     useNavigate: () => jest.fn(),
+    useSearchParams: () => [mockSearchParams, mockSetSearchParams],
     useLocation: () => ({ pathname: '/library', search: '', hash: '', state: null }),
     Link: ({ children, ...rest }) => <a {...rest}>{children}</a>,
   }),
@@ -132,6 +135,7 @@ describe('Library Component', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    mockSearchParams = new URLSearchParams();
     localStorageMock.getItem.mockReturnValue('[]'); // Empty favorites
     // StorageService resolves the real jsdom localStorage — clear it so
     // saved views written by one test don't leak into the next render.
@@ -176,6 +180,23 @@ describe('Library Component', () => {
 
     expect(screen.getByTestId('game-modal')).toBeInTheDocument();
     expect(screen.getAllByText('The Witcher 3: Wild Hunt').length).toBeGreaterThan(0);
+  });
+
+  test('opens the game modal from a ?game= deep link', async () => {
+    mockSearchParams = new URLSearchParams('game=Stardew%20Valley');
+    await renderLibrary();
+
+    const modal = await screen.findByTestId('game-modal');
+    expect(within(modal).getByRole('heading', { name: 'Stardew Valley' })).toBeInTheDocument();
+    expect(mockSetSearchParams).toHaveBeenCalled();
+  });
+
+  test('ignores a ?game= deep link that matches nothing', async () => {
+    mockSearchParams = new URLSearchParams('game=Not%20A%20Real%20Game');
+    await renderLibrary();
+
+    expect(screen.queryByTestId('game-modal')).not.toBeInTheDocument();
+    expect(mockSetSearchParams).toHaveBeenCalled();
   });
 
   test('quick game rail lists games and toggles off', async () => {
