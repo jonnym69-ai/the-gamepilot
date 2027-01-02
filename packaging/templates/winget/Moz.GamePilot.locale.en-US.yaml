@@ -6,6 +6,6 @@ Publisher: Moz
 PackageName: GamePilot
 License: MIT
 ShortDescription: A local-first PC gaming library manager and launcher.
-PackageUrl: https://github.com/jonnym69-ai/gamepilot
+PackageUrl: https://github.com/Moz-91/gamepilot
 ManifestType: defaultLocale
 ManifestVersion: 1.28.0

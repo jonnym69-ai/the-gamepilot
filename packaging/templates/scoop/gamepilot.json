@@ -1,9 +1,9 @@
 {
   "version": "{VERSION}",
   "description": "A local-first PC gaming library manager and launcher.",
-  "homepage": "https://github.com/jonnym69-ai/gamepilot",
+  "homepage": "https://github.com/Moz-91/gamepilot",
   "license": "MIT",
-  "url": "https://github.com/jonnym69-ai/gamepilot/releases/download/v{VERSION}/GamePilot-Setup.exe",
+  "url": "https://github.com/Moz-91/gamepilot/releases/download/v{VERSION}/GamePilot-Setup.exe",
   "hash": "{SHA256}",
   "pre_install": "if (Test-Path \"$dir\\`$PLUGINSDIR\") { Remove-Item \"$dir\\`$PLUGINSDIR\" -Recurse -Force }",
   "shortcuts": [
@@ -13,9 +13,9 @@
     ]
   ],
   "checkver": {
-    "github": "https://github.com/jonnym69-ai/gamepilot"
+    "github": "https://github.com/Moz-91/gamepilot"
   },
   "autoupdate": {
-    "url": "https://github.com/jonnym69-ai/gamepilot/releases/download/v$version/GamePilot-Setup.exe"
+    "url": "https://github.com/Moz-91/gamepilot/releases/download/v$version/GamePilot-Setup.exe"
   }
 }

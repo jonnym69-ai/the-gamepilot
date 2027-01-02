@@ -14,11 +14,11 @@ const SHARE_CARD_WATERMARK_CONTEXTS = {
 
 const WATERMARK_CONFIGS = {
   gamepilot: {
-    cta: (context) => `Get your own local-first ${context} at github.com/jonnym69-ai/gamepilot`,
+    cta: (context) => `Get your own local-first ${context} at github.com/Moz-91/gamepilot`,
     tagline: 'GamePilot · your library, your stats, your machine',
   },
   github: {
-    cta: (context) => `Get your own local-first ${context} at github.com/jonnym69-ai/gamepilot/releases`,
+    cta: (context) => `Get your own local-first ${context} at github.com/Moz-91/gamepilot/releases`,
     tagline: 'GamePilot · your library, your stats, your machine',
   },
   itchio: {
